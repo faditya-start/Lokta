@@ -1,0 +1,24 @@
+# LOKTA — Roadmap Rencana Implementasi
+
+**Spec:** [`prd.md`](../../../prd.md)
+
+PRD mencakup beberapa subsistem yang bisa diuji sendiri-sendiri, jadi implementasinya dipecah menjadi 5 plan. Setiap plan menghasilkan software yang berjalan dan teruji. Plan berikutnya ditulis detail setelah plan sebelumnya selesai, agar memakai nama dan tipe yang benar-benar sudah ada.
+
+| # | Plan | Hasil yang bisa didemokan | Bergantung pada | PRD | Estimasi |
+|---|---|---|---|---|---|
+| 1 | [Fondasi: monorepo, shared, database & RPC](2026-11-26-lokta-01-foundation.md) | Seluruh siklus order (pesan → bayar → drop → ambil) berjalan & teruji di database lewat pgTAP | — | §9, §10, §11, §12 keamanan, §14 | 1 minggu (M0) |
+| 2 | Web Locker Simulator | Simulator kiosk (QR rotasi, kompartemen, lock/servo, ultrasonic, log) terhubung ke Supabase; unlock bisa dipicu dari SQL/console | 1 | §8.1 | 1 minggu |
+| 3 | Mobile app — Customer + Scan | Login, Home, Maps + Advisor, Check Lockers, Send Package, Payment, Orders, QR, **Scan kamera → simulator terbuka**, push notification | 1, 2 | §6.1–6.3, §7.1–7.5, §7.8 | 2,5 minggu (M1+M2) |
+| 4 | Kurir & Admin | Mode kurir (tugas, drop-off multi paket), admin mobile ringkas + web dashboard, anomali, remote unlock | 1–3 | §6.4, §7.6, §7.7, §8.3 | 1,5 minggu (M3) |
+| 5 | Polish & demo | Live tracking, Mock E-commerce, Mode 2 (webcam), sensor suhu/energi, analitik CO₂, skrip demo | 1–4 | §7.4 TRK-3/6, §8.2, SIM-7..10, ADM-7 | 1 minggu (M4) |
+
+## Asumsi yang dipakai (jawaban default untuk PRD §18)
+
+Bisa diubah kapan saja; nilai-nilai ini hanya ada di satu tempat (`pricing_config` / `advisor_config` / konstanta shared).
+
+1. **Mode scan:** Mode 1 (HP memindai kiosk) = P0. Mode 2 (webcam) masuk Plan 5.
+2. **Tarif:** Small Rp5.000, Medium Rp8.000, Large Rp12.000; biaya layanan Rp2.000; simpan gratis 24 jam; denda overdue Rp2.000 per 12 jam berikutnya.
+3. **Admin:** web dashboard lengkap + mode admin ringkas di mobile (monitor, remote unlock, resolve anomali).
+4. **Tenggat:** belum diketahui → urutan plan di atas sudah memprioritaskan demo inti (Plan 1–3).
+5. **Kurir:** tidak terikat ekspedisi; kolom `courier_company` opsional.
+6. **Desain:** layar tanpa mockup dibuat mengikuti gaya Lampiran 8 (navy, kartu biru muda, tombol rounded).
