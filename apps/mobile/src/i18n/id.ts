@@ -153,6 +153,15 @@ export const id = {
   'scan.open_settings': 'Buka Pengaturan',
   'scan.again': 'Pindai lagi',
 
+  'notif.title': 'Notifikasi',
+  'notif.today': 'Hari ini, {date}',
+  'notif.yesterday': 'Kemarin',
+  'notif.just_now': 'Baru saja',
+  'notif.minutes_ago': '{n} menit lalu',
+  'notif.hours_ago': '{n} jam lalu',
+  'notif.days_ago': '{n} hari lalu',
+  'notif.empty': 'Belum ada notifikasi',
+
   'pin.title': 'PIN LOKTA Credit',
   'pin.current': 'Masukkan PIN saat ini',
   'pin.new': 'Masukkan PIN baru',
