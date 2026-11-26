@@ -9,7 +9,9 @@
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
     "db:types": "supabase gen types typescript --local > packages/shared/src/database.types.ts",
-    "dev:web": "pnpm --filter @lokta/web dev"
+    "dev:web": "pnpm --filter @lokta/web dev",
+    "dev:mobile": "pnpm --filter @lokta/mobile start",
+    "dev:mobile:web": "pnpm --filter @lokta/mobile web"
   },
   "devDependencies": {
     "supabase": "^2.0.0",

@@ -1,0 +1,142 @@
+import type { CompartmentSize, OrderStatus, StationStats } from '@lokta/shared';
+
+export type Profile = {
+  id: string;
+  full_name: string | null;
+  phone: string | null;
+  address: string | null;
+  avatar_url: string | null;
+  language: 'id' | 'en';
+  role: 'customer' | 'courier' | 'admin' | 'device';
+};
+
+export type StationOption = StationStats & { name: string; type: string; availableTotal: number };
+
+export type Quote = { base_price: number; service_fee: number; discount: number; total: number; promo_valid: boolean };
+
+export type OrderSummary = {
+  id: string;
+  code: string;
+  status: OrderStatus;
+  size: CompartmentSize;
+  shop_name: string | null;
+  package_ref: string | null;
+  total: number;
+  reserved_until: string | null;
+  ready_at: string | null;
+  created_at: string;
+  station: { id: string; name: string };
+  compartment: { number: number } | null;
+};
+
+export type OrderItem = { name: string; price: number; qty: number };
+
+export type OrderDetail = OrderSummary & {
+  items: OrderItem[];
+  base_price: number;
+  service_fee: number;
+  discount: number;
+  access_version: number;
+  paid_at: string | null;
+  picked_up_at: string | null;
+};
+
+export type OrderEvent = {
+  id: number;
+  status: OrderStatus;
+  description: string | null;
+  location: string | null;
+  created_at: string;
+};
+
+export type AccessState = {
+  status: OrderStatus;
+  window_end: string | null;
+  overdue: boolean;
+  blocks_due: number;
+  amount_due: number;
+  access_version: number;
+};
+
+export type AccessToken = { token: string; qr: string; expires_at: string; access_version: number };
+
+export type VerifyPinResult =
+  | { ok: true; ticket: string; expires_at: string }
+  | { ok: false; error: 'invalid_pin'; attempts_left: number }
+  | { ok: false; error: 'pin_locked'; locked_until: string }
+  | { ok: false; error: 'pin_not_set' };
+
+export type PaymentMethod = 'lokta_credit' | 'dana' | 'gopay' | 'shopeepay';
+
+export type UnlockResult =
+  | { status: 'unlocking'; command_id: string; order_id: string; compartment_number: number }
+  | { status: 'choose_order'; orders: { id: string; code: string; compartment_number: number; size: CompartmentSize }[] };
+
+export type AppNotification = {
+  id: string;
+  type: string;
+  title: string;
+  body: string | null;
+  data: Record<string, unknown>;
+  read_at: string | null;
+  created_at: string;
+};
+
+export type CreateOrderInput = {
+  stationId: string;
+  size: CompartmentSize;
+  packageRef: string;
+  pickupWindow?: [string, string];
+  promo?: string;
+};
+
+/** Error with a machine code: a backend P0001 code, or 'network' | 'invalid_credentials' | 'email_taken'. */
+export class LoktaApiError extends Error {
+  readonly code: string;
+  constructor(code: string, message?: string) {
+    super(message ?? code);
+    this.name = 'LoktaApiError';
+    this.code = code;
+  }
+}
+
+export type UserHandlers = {
+  onOrderChange(orderId: string): void;
+  onNotification(notification: AppNotification): void;
+};
+
+export interface LoktaApi {
+  signIn(email: string, password: string): Promise<void>;
+  signUp(input: { fullName: string; email: string; phone: string; password: string }): Promise<void>;
+  signOut(): Promise<void>;
+  currentUserId(): Promise<string | null>;
+  onAuthChange(callback: (userId: string | null) => void): () => void;
+
+  getProfile(): Promise<Profile>;
+  updateProfile(patch: Partial<Pick<Profile, 'full_name' | 'phone' | 'address' | 'language'>>): Promise<void>;
+  getBalance(): Promise<number>;
+  topUp(amount: number): Promise<number>;
+  verifyPin(pin: string): Promise<VerifyPinResult>;
+  setPin(pin: string, ticket?: string): Promise<void>;
+
+  stationOptions(size: CompartmentSize): Promise<StationOption[]>;
+  quote(size: CompartmentSize, promo?: string): Promise<Quote>;
+  createOrder(input: CreateOrderInput): Promise<OrderSummary>;
+  payOrder(orderId: string, method: PaymentMethod, ticket?: string): Promise<void>;
+  cancelOrder(orderId: string): Promise<void>;
+  /** Newest first. */
+  listOrders(): Promise<OrderSummary[]>;
+  getOrder(id: string): Promise<OrderDetail>;
+  /** Oldest first. */
+  orderEvents(id: string): Promise<OrderEvent[]>;
+
+  accessState(orderId: string): Promise<AccessState>;
+  issueAccessToken(orderId: string): Promise<AccessToken>;
+  payOverdue(orderId: string, method: PaymentMethod, ticket?: string): Promise<{ amount: number; window_end: string; access_version: number }>;
+  requestUnlock(stationId: string, code: string, orderId?: string): Promise<UnlockResult>;
+
+  /** Newest first, at most 100. */
+  listNotifications(): Promise<AppNotification[]>;
+  markNotificationRead(id: string): Promise<void>;
+  subscribeUser(userId: string, handlers: UserHandlers): () => void;
+}
