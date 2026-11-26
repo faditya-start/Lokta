@@ -479,7 +479,10 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "_consume_pin_ticket":
+            "_anomaly_label_en":
+{ Args: { "p_type": Database["public"]['Enums']["anomaly_type"] }; Returns: string
+                           },
+"_consume_pin_ticket":
 { Args: { "p_ticket": string }; Returns: undefined
                            },
 "_notify":
@@ -506,6 +509,12 @@ isOneToOne: true
                            },
 "admin_network_summary":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_resolve_anomaly":
+{ Args: { "p_anomaly": string,"p_note"?: string }; Returns: undefined
+                           },
+"admin_set_maintenance":
+{ Args: { "p_compartment": string,"p_on": boolean,"p_reason": string }; Returns: Database["public"]['Enums']["compartment_status"]
                            },
 "admin_station_compartments":
 { Args: { "p_station": string }; Returns: {
