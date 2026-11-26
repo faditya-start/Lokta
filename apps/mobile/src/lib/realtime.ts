@@ -45,6 +45,8 @@ export function useUserRealtime() {
           void queryClient.invalidateQueries({ queryKey: ['orderEvents', orderId] });
           void queryClient.invalidateQueries({ queryKey: ['access', orderId] });
           void queryClient.invalidateQueries({ queryKey: ['balance'] });
+          void queryClient.invalidateQueries({ queryKey: ['courierTasks'] });
+          void queryClient.invalidateQueries({ queryKey: ['courierHistory'] });
         },
         onNotification: (n) => {
           void queryClient.invalidateQueries({ queryKey: ['notifications'] });

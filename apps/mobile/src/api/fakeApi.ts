@@ -387,6 +387,19 @@ export class FakeLoktaApi implements LoktaApi {
 
   async requestUnlock(stationId: string, code: string, orderId?: string): Promise<UnlockResult> {
     await this.call('requestUnlock', [stationId, code, orderId]);
+    if (this.profile.role === 'courier') {
+      // drop-off: the courier's own (or unclaimed) parcels for this station
+      const mine = this.orders.filter(
+        (o) => o.station.id === stationId && (o.status === 'awaiting_dropoff' || o.status === 'in_transit') && (!orderId || o.id === orderId) &&
+          [null, this.courierId].includes(this.couriers.get(o.id) ?? null),
+      );
+      if (mine.length === 0) throw new LoktaApiError('no_eligible_order');
+      if (mine.length > 1) {
+        return { status: 'choose_order', orders: mine.map((o) => ({ id: o.id, code: o.code, compartment_number: o.compartment?.number ?? 0, size: o.size })) };
+      }
+      this.couriers.set(mine[0]!.id, this.courierId);
+      return { status: 'unlocking', command_id: `cmd-${++this.seq}`, order_id: mine[0]!.id, compartment_number: mine[0]!.compartment?.number ?? 0 };
+    }
     const candidates = this.orders.filter(
       (o) => o.station.id === stationId && (o.status === 'ready_for_pickup' || o.status === 'overdue') && (!orderId || o.id === orderId),
     );

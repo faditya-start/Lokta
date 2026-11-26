@@ -1,10 +1,8 @@
-import { parseLoktaQr } from '@lokta/shared';
 import { useQuery } from '@tanstack/react-query';
-import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { useMemo, useRef, useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { errorCode, errorMessage } from '../../../api/errors';
 import type { UnlockResult } from '../../../api/types';
 import { Button } from '../../../components/Button';
@@ -12,24 +10,12 @@ import { Card } from '../../../components/Card';
 import { ErrorText } from '../../../components/ErrorText';
 import { OrderCard } from '../../../components/OrderCard';
 import { Screen } from '../../../components/Screen';
-import { TextField } from '../../../components/TextField';
 import { SavedQrList } from '../../../features/access/SavedQrList';
+import { buzz, KioskCodeScanner } from '../../../features/scan/KioskCodeScanner';
 import { useUnlockStatus } from '../../../features/scan/useUnlockStatus';
 import { useT } from '../../../i18n';
 import { getApi } from '../../../lib/apiInstance';
 import { theme } from '../../../theme';
-
-/** Haptic feedback is a nicety: never let it throw (unsupported devices, web). */
-function buzz(fn: () => Promise<void> | void) {
-  try {
-    void Promise.resolve(fn()).catch(() => {});
-  } catch {
-    // ignore
-  }
-}
-
-/** The camera reports the same QR many times per second; act on each value at most this often. */
-export const SCAN_REPEAT_MS = 3000;
 
 type Mode = 'my_qr' | 'scan';
 type Choice = Extract<UnlockResult, { status: 'choose_order' }>['orders'];
@@ -45,13 +31,9 @@ export default function Scan() {
   const router = useRouter();
   const api = getApi();
   const [mode, setMode] = useState<Mode>('my_qr');
-  const [permission, requestPermission] = useCameraPermissions();
-  const [torch, setTorch] = useState(false);
-  const [manual, setManual] = useState('');
   const [pickedStation, setPickedStation] = useState<string | null>(null);
   const [outcome, setOutcome] = useState<Outcome>({ kind: 'idle' });
   const [busy, setBusy] = useState(false);
-  const lastScan = useRef<{ data: string; at: number } | null>(null);
   const orders = useQuery({ queryKey: ['orders'], queryFn: () => api.listOrders() });
   const unlock = useUnlockStatus(outcome.kind === 'open' ? outcome.orderId : null);
 
@@ -77,23 +59,6 @@ export default function Scan() {
     } finally {
       setBusy(false);
     }
-  }
-
-  function onScanned(data: string) {
-    const now = Date.now();
-    if (lastScan.current && lastScan.current.data === data && now - lastScan.current.at < SCAN_REPEAT_MS) return;
-    lastScan.current = { data, at: now };
-    buzz(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light));
-    const qr = parseLoktaQr(data);
-    if (qr.kind === 'station') void unlockAt(qr.stationId, qr.nonce);
-    else if (qr.kind === 'access') setOutcome({ kind: 'message', text: t('scan.access_qr'), error: false });
-    else setOutcome({ kind: 'message', text: t('scan.unknown_qr'), error: true });
-  }
-
-  function submitManual() {
-    const code = manual.trim().toUpperCase();
-    if (!code || !stationForManual) return;
-    void unlockAt(stationForManual, code);
   }
 
   return (
@@ -145,27 +110,13 @@ export default function Scan() {
       {mode === 'scan' && outcome.kind === 'message' && (outcome.error ? <ErrorText message={outcome.text} /> : <Text style={styles.info}>{outcome.text}</Text>)}
 
       {mode === 'scan' && outcome.kind !== 'open' && outcome.kind !== 'choose' && (
-        <>
-          {permission?.granted ? (
-            <View style={styles.cameraBox}>
-              <CameraView
-                style={styles.camera}
-                facing="back"
-                enableTorch={torch}
-                barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
-                onBarcodeScanned={busy ? undefined : (e) => onScanned(e.data)}
-              />
-              <Text style={styles.aim}>{t('scan.aim')}</Text>
-              <Button title={torch ? t('scan.torch_off') : t('scan.torch_on')} variant="outline" onPress={() => setTorch((x) => !x)} />
-            </View>
-          ) : permission ? (
-            <Card tone="white">
-              <Text style={styles.text}>{t('scan.camera_denied')}</Text>
-              {permission.canAskAgain && <Button title={t('scan.allow_camera')} onPress={() => void requestPermission()} />}
-              <Button title={t('scan.open_settings')} variant="outline" onPress={() => void Linking.openSettings()} />
-            </Card>
-          ) : null}
-
+        <KioskCodeScanner
+          busy={busy}
+          manualStationId={stationForManual}
+          onStationCode={(stationId, code) => void unlockAt(stationId, code)}
+          onAccessQr={() => setOutcome({ kind: 'message', text: t('scan.access_qr'), error: false })}
+          onUnknown={() => setOutcome({ kind: 'message', text: t('scan.unknown_qr'), error: true })}
+        >
           {stations.length > 1 && (
             <View style={styles.chips}>
               <Text style={styles.bold}>{t('scan.pick_station')}</Text>
@@ -176,9 +127,7 @@ export default function Scan() {
               ))}
             </View>
           )}
-          <TextField label={t('scan.manual')} value={manual} onChangeText={setManual} autoCapitalize="characters" maxLength={6} placeholder="ABC234" />
-          <Button title={t('scan.open')} busy={busy} disabled={manual.trim().length !== 6 || !stationForManual} onPress={submitManual} />
-        </>
+        </KioskCodeScanner>
       )}
     </Screen>
   );
@@ -199,9 +148,6 @@ const styles = StyleSheet.create({
   opened: { fontSize: 22, fontWeight: '800', color: theme.colors.success, textAlign: 'center' },
   overdue: { borderColor: theme.colors.danger, borderWidth: 1.5 },
   overdueTitle: { color: theme.colors.danger, fontWeight: '800' },
-  cameraBox: { gap: 8 },
-  camera: { height: 300, borderRadius: theme.radius.card, overflow: 'hidden' },
-  aim: { textAlign: 'center', color: theme.colors.muted },
   chips: { gap: 6 },
   chip: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: theme.radius.pill, borderWidth: 1, borderColor: theme.colors.navy },
   chipActive: { backgroundColor: theme.colors.navy },

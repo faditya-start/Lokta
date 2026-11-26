@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 import { errorMessage } from '../../../api/errors';
 import type { CourierTask } from '../../../api/types';
@@ -14,6 +15,7 @@ import { theme } from '../../../theme';
 
 export default function Tasks() {
   const t = useT();
+  const router = useRouter();
   const queryClient = useQueryClient();
   const tasks = useQuery({ queryKey: ['courierTasks'], queryFn: () => getApi().courierTasks() });
   const pickup = useMutation({
@@ -39,6 +41,7 @@ export default function Tasks() {
             </View>
           </View>
           <Button title={t('courier.navigate')} variant="outline" onPress={() => void Linking.openURL(directionsUrl(g.station))} />
+          <Button title={t('courier.start_station')} onPress={() => router.push({ pathname: '/courier-station/[id]', params: { id: g.station.id } })} />
           {g.tasks.map((task) => (
             <TaskRow key={task.id} task={task} busy={pickup.isPending && pickup.variables === task.id} onPickup={() => pickup.mutate(task.id)} />
           ))}

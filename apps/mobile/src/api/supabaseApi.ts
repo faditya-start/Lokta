@@ -234,6 +234,11 @@ export function createSupabaseLoktaApi(client: LoktaClient): LoktaApi {
           const row = (payload.new ?? payload.old) as { id?: string };
           if (active && row?.id) handlers.onOrderChange(row.id);
         })
+        // couriers: their parcels changing (a drop-off door closing makes the order ready)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `courier_id=eq.${userId}` }, (payload) => {
+          const row = (payload.new ?? payload.old) as { id?: string };
+          if (active && row?.id) handlers.onOrderChange(row.id);
+        })
         .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` }, (payload) => {
           if (active) handlers.onNotification(payload.new as AppNotification);
         })

@@ -59,6 +59,7 @@ export default function AppLayout() {
       </Stack.Protected>
       <Stack.Protected guard={role === 'courier'} redirectTo="/">
         <Stack.Screen name="(courier)" />
+        <Stack.Screen name="courier-station/[id]" />
       </Stack.Protected>
     </Stack>
   );
