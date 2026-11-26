@@ -1,0 +1,418 @@
+import type { CompartmentSize, OrderStatus } from '@lokta/shared';
+import {
+  LoktaApiError,
+  type AccessState,
+  type AccessToken,
+  type AppNotification,
+  type CreateOrderInput,
+  type LoktaApi,
+  type OrderDetail,
+  type OrderEvent,
+  type OrderSummary,
+  type PaymentMethod,
+  type Profile,
+  type Quote,
+  type StationOption,
+  type UnlockResult,
+  type UserHandlers,
+  type VerifyPinResult,
+} from './types';
+
+type Method = keyof LoktaApi;
+
+const PRICES: Record<CompartmentSize, number> = { S: 5000, M: 8000, L: 12000 };
+const SERVICE_FEE = 2000;
+const FREE_HOURS = 24;
+const HOUR = 3600_000;
+
+const iso = (ms: number) => new Date(ms).toISOString();
+
+/** In-memory LoktaApi mirroring the seed data and backend rules closely enough for screen tests. */
+export class FakeLoktaApi implements LoktaApi {
+  online = true;
+  now = () => Date.now();
+  calls: { method: Method; args: unknown[] }[] = [];
+
+  userId: string | null = 'ac000000-0000-4000-8000-000000000001';
+  profile: Profile = {
+    id: 'ac000000-0000-4000-8000-000000000001',
+    full_name: 'Indy Agustin',
+    phone: '08878876554',
+    address: 'Jalan Gang Haji Ipin No. 11, Cinere, Depok',
+    avatar_url: null,
+    language: 'id',
+    role: 'customer',
+  };
+  balance = 150000;
+  pin: string | null = '123456';
+  pinAttempts = 0;
+  pinLockedUntil: number | null = null;
+  tickets = new Map<string, { expires: number; used: boolean }>();
+  promos: Record<string, number> = { LOKTA20: 20 };
+
+  stations: StationOption[] = [
+    { stationId: 'st-fatmawati', name: 'MRT Fatmawati', type: 'mrt', lat: -6.29245, lng: 106.79295, isOnline: true, availableOfSize: 5, totalOfSize: 8, availableTotal: 12, predictedOccupancy: 0.25, anomalies30d: 0 },
+    { stationId: 'st-cipete', name: 'MRT Cipete Raya', type: 'mrt', lat: -6.27836, lng: 106.7977, isOnline: true, availableOfSize: 3, totalOfSize: 8, availableTotal: 9, predictedOccupancy: 0.2, anomalies30d: 1 },
+    { stationId: 'st-serpong', name: 'Stasiun KRL Serpong', type: 'krl', lat: -6.32003, lng: 106.66553, isOnline: false, availableOfSize: 6, totalOfSize: 8, availableTotal: 14, predictedOccupancy: 0.2, anomalies30d: 0 },
+  ];
+
+  orders: OrderDetail[] = [];
+  events = new Map<string, OrderEvent[]>();
+  accessVersions = new Map<string, number>();
+  paidUntil = new Map<string, number>();
+  notifications: AppNotification[] = [];
+
+  private failures = new Map<Method, string[]>();
+  private authListeners = new Set<(id: string | null) => void>();
+  private userHandlers = new Set<UserHandlers>();
+  private seq = 0;
+
+  constructor() {
+    const now = this.now();
+    const make = (code: string, status: OrderStatus, station: StationOption, size: CompartmentSize, compartment: number | null, extra: Partial<OrderDetail> = {}): OrderDetail => ({
+      id: `o-${code}`,
+      code,
+      status,
+      size,
+      shop_name: 'Shopee Products',
+      package_ref: `RESI${code.slice(3)}`,
+      total: PRICES[size] + SERVICE_FEE,
+      reserved_until: null,
+      ready_at: null,
+      created_at: iso(now - 2 * 24 * HOUR),
+      station: { id: station.stationId, name: station.name },
+      compartment: compartment === null ? null : { number: compartment },
+      items: [{ name: 'Cat Food', price: 100000, qty: 2 }],
+      base_price: PRICES[size],
+      service_fee: SERVICE_FEE,
+      discount: 0,
+      access_version: 1,
+      paid_at: iso(now - 2 * 24 * HOUR),
+      picked_up_at: null,
+      ...extra,
+    });
+    const [fat, cip, ser] = this.stations as [StationOption, StationOption, StationOption];
+    this.orders = [
+      make('LKT000101', 'awaiting_dropoff', fat, 'M', 9),
+      make('LKT000102', 'in_transit', ser, 'S', 1),
+      make('LKT000103', 'ready_for_pickup', fat, 'S', 1, { ready_at: iso(now - 3 * HOUR), shop_name: 'Package From Indy' }),
+      make('LKT000104', 'ready_for_pickup', cip, 'M', 9, { ready_at: iso(now - 3 * HOUR), shop_name: 'Package From Raya' }),
+      make('LKT000105', 'completed', fat, 'L', 14, { ready_at: iso(now - 30 * HOUR), picked_up_at: iso(now - 25 * HOUR) }),
+      make('LKT000106', 'expired', fat, 'S', 2, { paid_at: null }),
+    ];
+    for (const o of this.orders) {
+      this.events.set(o.id, [
+        { id: ++this.seq, status: 'awaiting_dropoff', description: 'Picked up from seller', location: "Seller's Location, BSD City", created_at: iso(now - 47 * HOUR) },
+        { id: ++this.seq, status: 'in_transit', description: 'In transit', location: 'Transit Hub Tangerang', created_at: iso(now - 30 * HOUR) },
+      ]);
+      this.accessVersions.set(o.id, 1);
+    }
+    this.notifications = [
+      { id: 'n1', type: 'promo', title: 'Exclusive Offer!', body: 'Get 20% off with code LOKTA20', data: {}, read_at: null, created_at: iso(now - 10 * 60_000) },
+      { id: 'n2', type: 'ready_for_pickup', title: 'Your package is ready for pickup!', body: 'Locker #1 at MRT Fatmawati', data: { order_id: 'o-LKT000103' }, read_at: null, created_at: iso(now - 3 * HOUR) },
+    ];
+  }
+
+  // ---------- test helpers ----------
+  failNext(method: Method, code = 'network') {
+    const list = this.failures.get(method) ?? [];
+    list.push(code);
+    this.failures.set(method, list);
+  }
+
+  emitOrderChange(orderId: string) {
+    this.userHandlers.forEach((h) => h.onOrderChange(orderId));
+  }
+
+  emitNotification(n: AppNotification) {
+    this.notifications.unshift(n);
+    this.userHandlers.forEach((h) => h.onNotification(n));
+  }
+
+  emitAuth(userId: string | null) {
+    this.userId = userId;
+    this.authListeners.forEach((cb) => cb(userId));
+  }
+
+  order(code: string): OrderDetail {
+    const o = this.orders.find((x) => x.code === code || x.id === code);
+    if (!o) throw new Error(`no order ${code}`);
+    return o;
+  }
+
+  private async call(method: Method, args: unknown[]) {
+    this.calls.push({ method, args });
+    await Promise.resolve();
+    if (!this.online) throw new LoktaApiError('network');
+    const code = this.failures.get(method)?.shift();
+    if (code) throw new LoktaApiError(code);
+  }
+
+  private ownOrder(id: string): OrderDetail {
+    const o = this.orders.find((x) => x.id === id);
+    if (!o) throw new LoktaApiError('forbidden');
+    return o;
+  }
+
+  private consumeTicket(ticket?: string) {
+    const t = ticket ? this.tickets.get(ticket) : undefined;
+    if (!t || t.used || t.expires < this.now()) throw new LoktaApiError('invalid_pin_ticket');
+    t.used = true;
+  }
+
+  private windowEnd(o: OrderDetail): number | null {
+    if (!o.ready_at) return null;
+    return Math.max(Date.parse(o.ready_at) + FREE_HOURS * HOUR, this.paidUntil.get(o.id) ?? 0);
+  }
+
+  private overdue(o: OrderDetail) {
+    const end = this.windowEnd(o);
+    if (end === null || this.now() <= end) return { overdue: false, blocks: 0, amount: 0, end };
+    const blocks = Math.ceil((this.now() + 30 * 60_000 - end) / (12 * HOUR));
+    return { overdue: true, blocks, amount: blocks * 2000, end };
+  }
+
+  // ---------- auth ----------
+  async signIn(email: string, password: string) {
+    await this.call('signIn', [email, password]);
+    this.emitAuth(this.profile.id);
+  }
+
+  async signUp(input: { fullName: string; email: string; phone: string; password: string }) {
+    await this.call('signUp', [input]);
+    this.profile = { ...this.profile, full_name: input.fullName, phone: input.phone };
+    this.emitAuth(this.profile.id);
+  }
+
+  async signOut() {
+    await this.call('signOut', []);
+    this.emitAuth(null);
+  }
+
+  async currentUserId() {
+    return this.userId;
+  }
+
+  onAuthChange(callback: (userId: string | null) => void) {
+    this.authListeners.add(callback);
+    return () => {
+      this.authListeners.delete(callback);
+    };
+  }
+
+  // ---------- profile & wallet ----------
+  async getProfile() {
+    await this.call('getProfile', []);
+    return { ...this.profile };
+  }
+
+  async updateProfile(patch: Partial<Pick<Profile, 'full_name' | 'phone' | 'address' | 'language'>>) {
+    await this.call('updateProfile', [patch]);
+    this.profile = { ...this.profile, ...patch };
+  }
+
+  async getBalance() {
+    await this.call('getBalance', []);
+    return this.balance;
+  }
+
+  async topUp(amount: number) {
+    await this.call('topUp', [amount]);
+    this.balance += amount;
+    return this.balance;
+  }
+
+  async verifyPin(pin: string): Promise<VerifyPinResult> {
+    await this.call('verifyPin', [pin]);
+    if (this.pinLockedUntil && this.pinLockedUntil > this.now()) {
+      return { ok: false, error: 'pin_locked', locked_until: iso(this.pinLockedUntil) };
+    }
+    if (!this.pin) return { ok: false, error: 'pin_not_set' };
+    if (pin !== this.pin) {
+      this.pinAttempts += 1;
+      if (this.pinAttempts >= 5) {
+        this.pinAttempts = 0;
+        this.pinLockedUntil = this.now() + 15 * 60_000;
+        return { ok: false, error: 'pin_locked', locked_until: iso(this.pinLockedUntil) };
+      }
+      return { ok: false, error: 'invalid_pin', attempts_left: 5 - this.pinAttempts };
+    }
+    this.pinAttempts = 0;
+    const ticket = `ticket-${++this.seq}`;
+    const expires = this.now() + 2 * 60_000;
+    this.tickets.set(ticket, { expires, used: false });
+    return { ok: true, ticket, expires_at: iso(expires) };
+  }
+
+  async setPin(pin: string, ticket?: string) {
+    await this.call('setPin', [pin, ticket]);
+    if (!/^\d{6}$/.test(pin)) throw new LoktaApiError('invalid_pin_format');
+    if (this.pin) this.consumeTicket(ticket);
+    this.pin = pin;
+  }
+
+  // ---------- stations & orders ----------
+  async stationOptions(size: CompartmentSize) {
+    await this.call('stationOptions', [size]);
+    return this.stations.map((s) => ({ ...s }));
+  }
+
+  async quote(size: CompartmentSize, promo?: string): Promise<Quote> {
+    await this.call('quote', [size, promo]);
+    const base = PRICES[size];
+    const pct = promo ? this.promos[promo.trim().toUpperCase()] : undefined;
+    const discount = pct ? Math.floor((base * pct) / 100) : 0;
+    return { base_price: base, service_fee: SERVICE_FEE, discount, total: base + SERVICE_FEE - discount, promo_valid: pct !== undefined };
+  }
+
+  async createOrder(input: CreateOrderInput): Promise<OrderSummary> {
+    await this.call('createOrder', [input]);
+    const station = this.stations.find((s) => s.stationId === input.stationId);
+    if (!station) throw new LoktaApiError('station_not_found');
+    if (!station.isOnline) throw new LoktaApiError('station_offline');
+    const q = await this.quote(input.size, input.promo);
+    this.calls.pop();
+    const id = `o-new-${++this.seq}`;
+    const order: OrderDetail = {
+      id,
+      code: `LKT9${String(this.seq).padStart(5, '0')}`,
+      status: 'pending_payment',
+      size: input.size,
+      shop_name: null,
+      package_ref: input.packageRef,
+      total: q.total,
+      reserved_until: iso(this.now() + 15 * 60_000),
+      ready_at: null,
+      created_at: iso(this.now()),
+      station: { id: station.stationId, name: station.name },
+      compartment: { number: 13 },
+      items: [],
+      base_price: q.base_price,
+      service_fee: q.service_fee,
+      discount: q.discount,
+      access_version: 1,
+      paid_at: null,
+      picked_up_at: null,
+    };
+    this.orders.unshift(order);
+    this.events.set(id, [{ id: ++this.seq, status: 'pending_payment', description: 'Order created', location: station.name, created_at: iso(this.now()) }]);
+    this.accessVersions.set(id, 1);
+    return order;
+  }
+
+  async payOrder(orderId: string, method: PaymentMethod, ticket?: string) {
+    await this.call('payOrder', [orderId, method, ticket]);
+    const o = this.ownOrder(orderId);
+    if (o.status !== 'pending_payment') throw new LoktaApiError('invalid_status');
+    if (o.reserved_until && Date.parse(o.reserved_until) <= this.now()) throw new LoktaApiError('reservation_expired');
+    if (method === 'lokta_credit') {
+      this.consumeTicket(ticket);
+      if (this.balance < o.total) throw new LoktaApiError('insufficient_balance');
+      this.balance -= o.total;
+    }
+    o.status = 'awaiting_dropoff';
+    o.paid_at = iso(this.now());
+  }
+
+  async cancelOrder(orderId: string) {
+    await this.call('cancelOrder', [orderId]);
+    const o = this.ownOrder(orderId);
+    if (o.status !== 'pending_payment') throw new LoktaApiError('invalid_status');
+    o.status = 'cancelled';
+  }
+
+  async listOrders(): Promise<OrderSummary[]> {
+    await this.call('listOrders', []);
+    return this.orders.map((o) => ({ ...o }));
+  }
+
+  async getOrder(id: string): Promise<OrderDetail> {
+    await this.call('getOrder', [id]);
+    return { ...this.ownOrder(id), access_version: this.accessVersions.get(id) ?? 1 };
+  }
+
+  async orderEvents(id: string): Promise<OrderEvent[]> {
+    await this.call('orderEvents', [id]);
+    return [...(this.events.get(id) ?? [])];
+  }
+
+  // ---------- access ----------
+  async accessState(orderId: string): Promise<AccessState> {
+    await this.call('accessState', [orderId]);
+    const o = this.ownOrder(orderId);
+    const d = this.overdue(o);
+    return {
+      status: o.status,
+      window_end: d.end === null ? null : iso(d.end),
+      overdue: d.overdue,
+      blocks_due: d.blocks,
+      amount_due: d.amount,
+      access_version: this.accessVersions.get(orderId) ?? 1,
+    };
+  }
+
+  async issueAccessToken(orderId: string): Promise<AccessToken> {
+    await this.call('issueAccessToken', [orderId]);
+    const o = this.ownOrder(orderId);
+    if (o.status !== 'ready_for_pickup' && o.status !== 'overdue') throw new LoktaApiError('not_ready');
+    const d = this.overdue(o);
+    if (d.overdue) throw new LoktaApiError('overdue_fee_unpaid');
+    const token = `lk_fake${String(++this.seq).padStart(26, '0')}`;
+    return { token, qr: `LOKTA:A:${token}`, expires_at: iso(d.end ?? this.now()), access_version: this.accessVersions.get(orderId) ?? 1 };
+  }
+
+  async payOverdue(orderId: string, method: PaymentMethod, ticket?: string) {
+    await this.call('payOverdue', [orderId, method, ticket]);
+    const o = this.ownOrder(orderId);
+    const d = this.overdue(o);
+    if (!d.overdue) throw new LoktaApiError('nothing_due');
+    if (method === 'lokta_credit') {
+      this.consumeTicket(ticket);
+      if (this.balance < d.amount) throw new LoktaApiError('insufficient_balance');
+      this.balance -= d.amount;
+    }
+    const until = (d.end ?? this.now()) + d.blocks * 12 * HOUR;
+    this.paidUntil.set(orderId, until);
+    o.status = 'ready_for_pickup';
+    const version = (this.accessVersions.get(orderId) ?? 1) + 1;
+    this.accessVersions.set(orderId, version);
+    return { amount: d.amount, window_end: iso(until), access_version: version };
+  }
+
+  async requestUnlock(stationId: string, code: string, orderId?: string): Promise<UnlockResult> {
+    await this.call('requestUnlock', [stationId, code, orderId]);
+    const candidates = this.orders.filter(
+      (o) => o.station.id === stationId && (o.status === 'ready_for_pickup' || o.status === 'overdue') && (!orderId || o.id === orderId),
+    );
+    if (candidates.length === 0) throw new LoktaApiError('no_eligible_order');
+    if (candidates.length > 1) {
+      return {
+        status: 'choose_order',
+        orders: candidates.map((o) => ({ id: o.id, code: o.code, compartment_number: o.compartment?.number ?? 0, size: o.size })),
+      };
+    }
+    const o = candidates[0]!;
+    if (this.overdue(o).overdue) throw new LoktaApiError('overdue_fee_unpaid');
+    return { status: 'unlocking', command_id: `cmd-${++this.seq}`, order_id: o.id, compartment_number: o.compartment?.number ?? 0 };
+  }
+
+  // ---------- notifications ----------
+  async listNotifications() {
+    await this.call('listNotifications', []);
+    return this.notifications.map((n) => ({ ...n }));
+  }
+
+  async markNotificationRead(id: string) {
+    await this.call('markNotificationRead', [id]);
+    const n = this.notifications.find((x) => x.id === id);
+    if (n) n.read_at = iso(this.now());
+  }
+
+  subscribeUser(userId: string, handlers: UserHandlers) {
+    this.calls.push({ method: 'subscribeUser', args: [userId] });
+    this.userHandlers.add(handlers);
+    return () => {
+      this.userHandlers.delete(handlers);
+    };
+  }
+}

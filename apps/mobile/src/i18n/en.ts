@@ -7,4 +7,8 @@ export const en: Partial<Record<TKey, string>> = {
   'common.save': 'Save',
   'common.back': 'Back',
   'home.greeting': 'Hi, {name}',
+  'errors.insufficient_balance': 'Not enough LOKTA Credit',
+  'errors.network': 'No internet connection',
+  'errors.invalid_credentials': 'Wrong email or password',
+  'errors.unknown': 'Something went wrong, please try again',
 };

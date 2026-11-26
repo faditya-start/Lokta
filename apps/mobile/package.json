@@ -42,6 +42,7 @@
     "react-native-worklets": "0.13.0"
   },
   "devDependencies": {
+    "@babel/runtime": "^7.29.15",
     "@testing-library/react-native": "^14.1.0",
     "@types/jest": "30.0.0",
     "@types/react": "~19.3.0",
@@ -55,7 +56,7 @@
     "web": "expo start --web",
     "lint": "expo lint",
     "test": "jest --testPathIgnorePatterns integration",
-    "test:integration": "jest integration --testEnvironment node",
+    "test:integration": "node --env-file-if-exists=.env.local ./node_modules/jest/bin/jest.js --config jest.integration.config.js",
     "typecheck": "tsc --noEmit",
     "export:check": "expo export --platform web --output-dir dist-check"
   },
