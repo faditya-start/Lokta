@@ -349,6 +349,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"station_tickets": {
+                  Row: {
+                    "created_at": string,"expires_at": string,"id": string,"station_id": string,"ticket_hash": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expires_at": string,"id"?: string,"station_id": string,"ticket_hash": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string,"id"?: string,"station_id"?: string,"ticket_hash"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "station_tickets_station_id_fkey"
+      columns: ["station_id"]
+isOneToOne: false
+      referencedRelation: "stations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "station_tickets_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"stations": {
                   Row: {
                     "address": string | null,"battery_pct": number | null,"created_at": string,"current_nonce": string | null,"current_short_code": string | null,"id": string,"is_online": boolean,"last_heartbeat_at": string | null,"lat": number,"lng": number,"name": string,"nonce_expires_at": string | null,"prev_nonce": string | null,"prev_nonce_expires_at": string | null,"prev_short_code": string | null,"solar_watt": number | null,"type": string
@@ -511,6 +537,43 @@ isOneToOne: true
         isOneToOne: true
         isSetofReturn: false
       } },
+"courier_pickup":
+{ Args: { "p_order": string }; Returns: {
+              "access_version": number,
+"base_price": number,
+"code": string,
+"compartment_id": string | null,
+"courier_id": string | null,
+"created_at": string,
+"customer_id": string,
+"discount": number,
+"id": string,
+"items": NonNullable<Json>,
+"overdue_paid_until": string | null,
+"package_ref": string | null,
+"paid_at": string | null,
+"picked_up_at": string | null,
+"pickup_window": unknown,
+"promo_code": string | null,
+"ready_at": string | null,
+"reserved_until": string | null,
+"service_fee": number,
+"shop_name": string | null,
+"size": Database["public"]['Enums']["compartment_size"],
+"source": string,
+"station_id": string,
+"status": Database["public"]['Enums']["order_status"],
+"total": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"courier_report_problem":
+{ Args: { "p_kind": string,"p_note"?: string,"p_order": string }; Returns: Json
+                           },
 "create_order":
 { Args: { "p_items"?: Json,"p_package_ref": string,"p_pickup_window"?: unknown,"p_promo"?: string,"p_shop_name"?: string,"p_size": Database["public"]['Enums']["compartment_size"],"p_source"?: string,"p_station": string }; Returns: {
               "access_version": number,
@@ -619,7 +682,7 @@ isOneToOne: true
 { Args: { "p_promo"?: string,"p_size": Database["public"]['Enums']["compartment_size"] }; Returns: Json
                            },
 "request_unlock":
-{ Args: { "p_code": string,"p_order"?: string,"p_station": string }; Returns: Json
+{ Args: { "p_code": string,"p_order"?: string,"p_station": string,"p_ticket"?: string }; Returns: Json
                            },
 "set_pin":
 { Args: { "p_pin": string,"p_pin_ticket"?: string }; Returns: undefined
@@ -637,7 +700,7 @@ isOneToOne: true
                            }
           }
           Enums: {
-            "anomaly_type": "forced_open"|"sensor_error"|"offline"|"low_battery"|"door_left_open"|"overheat","compartment_size": "S"|"M"|"L","compartment_status": "available"|"reserved"|"occupied"|"maintenance","door_state": "locked"|"open","order_status": "pending_payment"|"awaiting_dropoff"|"in_transit"|"ready_for_pickup"|"picked_up"|"completed"|"expired"|"cancelled"|"overdue","payment_method": "lokta_credit"|"dana"|"gopay"|"shopeepay","payment_status": "pending"|"success"|"failed","severity": "low"|"medium"|"high","unlock_status": "pending"|"executed"|"failed","user_role": "customer"|"courier"|"admin"|"device"
+            "anomaly_type": "forced_open"|"sensor_error"|"offline"|"low_battery"|"door_left_open"|"overheat"|"compartment_broken"|"parcel_too_big","compartment_size": "S"|"M"|"L","compartment_status": "available"|"reserved"|"occupied"|"maintenance","door_state": "locked"|"open","order_status": "pending_payment"|"awaiting_dropoff"|"in_transit"|"ready_for_pickup"|"picked_up"|"completed"|"expired"|"cancelled"|"overdue","payment_method": "lokta_credit"|"dana"|"gopay"|"shopeepay","payment_status": "pending"|"success"|"failed","severity": "low"|"medium"|"high","unlock_status": "pending"|"executed"|"failed","user_role": "customer"|"courier"|"admin"|"device"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -757,7 +820,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "anomaly_type": ["forced_open", "sensor_error", "offline", "low_battery", "door_left_open", "overheat"],"compartment_size": ["S", "M", "L"],"compartment_status": ["available", "reserved", "occupied", "maintenance"],"door_state": ["locked", "open"],"order_status": ["pending_payment", "awaiting_dropoff", "in_transit", "ready_for_pickup", "picked_up", "completed", "expired", "cancelled", "overdue"],"payment_method": ["lokta_credit", "dana", "gopay", "shopeepay"],"payment_status": ["pending", "success", "failed"],"severity": ["low", "medium", "high"],"unlock_status": ["pending", "executed", "failed"],"user_role": ["customer", "courier", "admin", "device"]
+            "anomaly_type": ["forced_open", "sensor_error", "offline", "low_battery", "door_left_open", "overheat", "compartment_broken", "parcel_too_big"],"compartment_size": ["S", "M", "L"],"compartment_status": ["available", "reserved", "occupied", "maintenance"],"door_state": ["locked", "open"],"order_status": ["pending_payment", "awaiting_dropoff", "in_transit", "ready_for_pickup", "picked_up", "completed", "expired", "cancelled", "overdue"],"payment_method": ["lokta_credit", "dana", "gopay", "shopeepay"],"payment_status": ["pending", "success", "failed"],"severity": ["low", "medium", "high"],"unlock_status": ["pending", "executed", "failed"],"user_role": ["customer", "courier", "admin", "device"]
           }
         }
 } as const

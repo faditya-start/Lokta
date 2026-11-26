@@ -8,7 +8,9 @@ import {
   type LoktaApi,
   type OrderDetail,
   type OrderEvent,
+  type CourierTask,
   type OrderSummary,
+  type ProblemResult,
   type Profile,
   type Quote,
   type StationOption,
@@ -18,6 +20,8 @@ import {
 
 const ORDER_COLUMNS =
   'id, code, status, size, shop_name, package_ref, total, reserved_until, ready_at, created_at, station:stations(id, name), compartment:compartments(number)';
+const COURIER_COLUMNS =
+  'id, code, status, size, shop_name, package_ref, total, reserved_until, ready_at, created_at, courier_id, station:stations(id, name, lat, lng), compartment:compartments(number)';
 const ORDER_DETAIL_COLUMNS = `${ORDER_COLUMNS}, items, base_price, service_fee, discount, access_version, paid_at, picked_up_at`;
 const PROFILE_COLUMNS = 'id, full_name, phone, address, avatar_url, language, role';
 const NOTIFICATION_COLUMNS = 'id, type, title, body, data, read_at, created_at';
@@ -172,8 +176,8 @@ export function createSupabaseLoktaApi(client: LoktaClient): LoktaApi {
     issueAccessToken: (orderId) => rpc<AccessToken>('issue_access_token', { p_order: orderId }),
     payOverdue: (orderId, method, ticket) =>
       rpc('pay_overdue', { p_order: orderId, p_method: method, p_pin_ticket: ticket ?? null }),
-    requestUnlock: (stationId, code, orderId) =>
-      rpc<UnlockResult>('request_unlock', { p_station: stationId, p_code: code, p_order: orderId ?? null }),
+    requestUnlock: (stationId, code, orderId, ticket) =>
+      rpc<UnlockResult>('request_unlock', { p_station: stationId, p_code: code, p_order: orderId ?? null, p_ticket: ticket ?? null }),
 
     // ---------- notifications ----------
     async listNotifications() {
@@ -192,12 +196,46 @@ export function createSupabaseLoktaApi(client: LoktaClient): LoktaApi {
       if (error) fail(error);
     },
 
+    async courierTasks() {
+      const { data, error } = await client
+        .from('orders')
+        .select(`${COURIER_COLUMNS}`)
+        .in('status', ['awaiting_dropoff', 'in_transit'])
+        .order('created_at');
+      if (error) fail(error);
+      return data as unknown as CourierTask[];
+    },
+
+    async courierHistory() {
+      const { data, error } = await client
+        .from('orders')
+        .select(ORDER_COLUMNS)
+        .eq('courier_id', await uid())
+        .in('status', ['ready_for_pickup', 'overdue', 'picked_up', 'completed'])
+        .order('ready_at', { ascending: false })
+        .limit(50);
+      if (error) fail(error);
+      return data as unknown as OrderSummary[];
+    },
+
+    async courierPickup(orderId) {
+      await rpc('courier_pickup', { p_order: orderId });
+    },
+
+    reportProblem: (orderId, kind, note) =>
+      rpc<ProblemResult>('courier_report_problem', { p_order: orderId, p_kind: kind, p_note: note ?? null }),
+
     subscribeUser(userId, handlers) {
       let active = true;
       // unique topic per connection: client.channel() reuses a same-topic channel that may still be leaving
       const channel = client
         .channel(`user:${userId}:${Math.random().toString(36).slice(2)}`)
         .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `customer_id=eq.${userId}` }, (payload) => {
+          const row = (payload.new ?? payload.old) as { id?: string };
+          if (active && row?.id) handlers.onOrderChange(row.id);
+        })
+        // couriers: their parcels changing (a drop-off door closing makes the order ready)
+        .on('postgres_changes', { event: '*', schema: 'public', table: 'orders', filter: `courier_id=eq.${userId}` }, (payload) => {
           const row = (payload.new ?? payload.old) as { id?: string };
           if (active && row?.id) handlers.onOrderChange(row.id);
         })

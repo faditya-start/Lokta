@@ -81,8 +81,14 @@ describe.skipIf(!reachable || !KEY)('Supabase device API (local stack)', () => {
 
     const courier = newClient();
     await courier.auth.signInWithPassword({ email: 'courier@lokta.test', password: DEMO_PASSWORD });
-    const r = await courier.rpc('request_unlock', { p_station: station.id, p_code: nonce });
+    let r = await courier.rpc('request_unlock', { p_station: station.id, p_code: nonce });
     expect(r.error).toBeNull();
+    // other suites (mobile integration) may leave more parcels at this station: pick one, as the app does
+    const first = (r.data as { status: string; orders?: { id: string }[] }).orders?.[0];
+    if ((r.data as { status: string }).status === 'choose_order' && first) {
+      r = await courier.rpc('request_unlock', { p_station: station.id, p_code: nonce, p_order: first.id });
+      expect(r.error).toBeNull();
+    }
 
     const cmd = await Promise.race([
       received,

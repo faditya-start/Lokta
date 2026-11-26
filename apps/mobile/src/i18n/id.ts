@@ -23,6 +23,41 @@ export const id = {
   'tabs.orders': 'Pesanan',
   'tabs.profile': 'Profil',
 
+  'tabs.tasks': 'Tugas',
+  'tabs.history': 'Riwayat',
+  'app.role_refused': 'Akun ini tidak bisa dipakai di aplikasi',
+  'app.role_refused_hint': 'Akun admin memakai dashboard web LOKTA, akun perangkat memakai simulator loker.',
+
+  'courier.empty': 'Belum ada tugas pengantaran',
+  'courier.parcels': '{n} paket',
+  'courier.navigate': 'Navigasi',
+  'courier.start_station': 'Mulai di stasiun',
+  'courier.picked_up': 'Sudah diambil dari penjual',
+  'courier.parcel_line': '{size} · Loker #{number}',
+
+  'courier.scan_kiosk': 'Pindai QR di layar kiosk untuk mulai',
+  'courier.wrong_station': 'QR ini milik stasiun lain',
+  'courier.progress': '{done} dari {total} paket tersimpan',
+  'courier.no_parcels_here': 'Tidak ada paket untuk stasiun ini',
+  'courier.open_locker': 'Buka loker #{number}',
+  'courier.insert_close': 'Masukkan paket dan tutup pintu',
+  'courier.stored': 'Paket tersimpan',
+  'courier.rescan': 'Kode kiosk sudah berganti — pindai ulang',
+  'courier.report': 'Laporkan masalah',
+  'courier.kind_broken': 'Kompartemen rusak',
+  'courier.kind_too_big': 'Paket tidak muat',
+  'courier.moved': 'Dipindah ke loker #{number}',
+  'courier.no_replacement': 'Tidak ada loker pengganti — hubungi operator',
+
+  'courier.history_empty': 'Belum ada tugas selesai',
+  'courier.dropped_at': 'Ditaruh {time}',
+  'courier.role_label': 'Kurir LOKTA',
+
+  'courier.start_session': 'Mulai sesi',
+  'courier.reopen_locker': 'Buka lagi loker #{number}',
+  'errors.door_open': 'Tutup pintu loker dulu sebelum melaporkan masalah',
+  'errors.compartment_unavailable': 'Loker ini sedang diperbaiki — laporkan masalah atau hubungi operator',
+
   'profile.title': 'Profil',
   'profile.save': 'Simpan',
   'profile.saved': 'Profil tersimpan',
@@ -220,6 +255,8 @@ export const id = {
   'errors.email_taken': 'Email sudah terdaftar',
   'errors.network': 'Tidak ada koneksi internet',
   'errors.forbidden': 'Akses ditolak',
+  'errors.order_taken': 'Paket ini sudah diambil kurir lain',
+  'errors.invalid_kind': 'Jenis masalah tidak dikenal',
   'errors.unknown': 'Terjadi kesalahan, coba lagi',
 } as const;
 

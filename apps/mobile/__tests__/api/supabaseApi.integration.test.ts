@@ -67,3 +67,18 @@ live('maps wrong credentials and business errors to codes', async () => {
   await expect(api.payOrder(order.id, 'lokta_credit', 'not-a-ticket')).rejects.toMatchObject({ code: 'invalid_pin_ticket' });
   await api.cancelOrder(order.id);
 });
+
+live('courier lists tasks and picks up a parcel the customer then sees in transit', async () => {
+  const courier = newApi();
+  await courier.signIn('courier@lokta.test', PASSWORD);
+  const tasks = await courier.courierTasks();
+  const task = tasks.find((t) => t.code === 'LKT000101')!;
+  expect(task.station.name).toBe('MRT Fatmawati');
+  expect(typeof task.station.lat).toBe('number');
+  await courier.courierPickup(task.id);
+
+  const customer = newApi();
+  await customer.signIn('customer@lokta.test', PASSWORD);
+  expect((await customer.listOrders()).find((o) => o.code === 'LKT000101')!.status).toBe('in_transit');
+  expect((await courier.courierHistory()).every((o) => o.status !== 'awaiting_dropoff')).toBe(true);
+});

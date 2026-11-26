@@ -182,7 +182,7 @@ Prioritas: **P0** = wajib MVP, **P1** = sebaiknya ada, **P2** = nanti.
 |---|---|---|
 | KUR-1 | Daftar tugas drop-off dikelompokkan per stasiun (jumlah paket, ukuran). | P0 |
 | KUR-2 | Detail tugas: nomor resi, ukuran kompartemen, nomor loker, navigasi ke stasiun. | P0 |
-| KUR-3 | Scan kiosk → kompartemen terbuka → konfirmasi paket ditaruh (sensor) → tutup. Bisa drop beberapa paket berurutan dalam satu sesi scan. | P0 |
+| KUR-3 | Scan kiosk → kompartemen terbuka → konfirmasi paket ditaruh (sensor) → tutup. Bisa drop beberapa paket berurutan dalam satu sesi scan: buka pertama dengan kode kiosk memberi *ticket stasiun* 10 menit (terikat kurir + stasiun, tidak diperpanjang), sehingga pergantian kode kiosk tiap 30 detik tidak memutus sesi. | P0 |
 | KUR-4 | Laporan masalah: kompartemen rusak / paket tidak muat → sistem realokasi kompartemen lain bila ada. | P1 |
 | KUR-5 | Kirim posisi GPS saat bertugas untuk Live Tracking customer. | P1 |
 | KUR-6 | Riwayat tugas selesai. | P1 |

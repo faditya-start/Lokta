@@ -69,7 +69,15 @@ export type VerifyPinResult =
 export type PaymentMethod = 'lokta_credit' | 'dana' | 'gopay' | 'shopeepay';
 
 export type UnlockResult =
-  | { status: 'unlocking'; command_id: string; order_id: string; compartment_number: number }
+  | {
+      status: 'unlocking';
+      command_id: string;
+      order_id: string;
+      compartment_number: number;
+      /** Couriers, after a live kiosk code: reuse at this station instead of a fresh code (10 min). */
+      ticket?: string;
+      ticket_expires_at?: string;
+    }
   | { status: 'choose_order'; orders: { id: string; code: string; compartment_number: number; size: CompartmentSize }[] };
 
 export type AppNotification = {
@@ -81,6 +89,17 @@ export type AppNotification = {
   read_at: string | null;
   created_at: string;
 };
+
+export type CourierTask = Omit<OrderSummary, 'station'> & {
+  station: { id: string; name: string; lat: number; lng: number };
+  courier_id: string | null;
+};
+
+export type ProblemKind = 'compartment_broken' | 'parcel_too_big';
+
+export type ProblemResult =
+  | { status: 'moved'; compartment_number: number; size: CompartmentSize; previous_number: number }
+  | { status: 'no_replacement' };
 
 export type CreateOrderInput = {
   stationId: string;
@@ -133,10 +152,19 @@ export interface LoktaApi {
   accessState(orderId: string): Promise<AccessState>;
   issueAccessToken(orderId: string): Promise<AccessToken>;
   payOverdue(orderId: string, method: PaymentMethod, ticket?: string): Promise<{ amount: number; window_end: string; access_version: number }>;
-  requestUnlock(stationId: string, code: string, orderId?: string): Promise<UnlockResult>;
+  /** `ticket`: a courier's station ticket from an earlier open here, accepted when the code has rotated. */
+  requestUnlock(stationId: string, code: string, orderId?: string, ticket?: string): Promise<UnlockResult>;
 
   /** Newest first, at most 100. */
   listNotifications(): Promise<AppNotification[]>;
   markNotificationRead(id: string): Promise<void>;
   subscribeUser(userId: string, handlers: UserHandlers): () => void;
+
+  // ---------- courier ----------
+  /** Drop-off work visible to this courier (theirs or unclaimed), oldest first. */
+  courierTasks(): Promise<CourierTask[]>;
+  /** Parcels this courier has put into lockers, newest first. */
+  courierHistory(): Promise<OrderSummary[]>;
+  courierPickup(orderId: string): Promise<void>;
+  reportProblem(orderId: string, kind: ProblemKind, note?: string): Promise<ProblemResult>;
 }

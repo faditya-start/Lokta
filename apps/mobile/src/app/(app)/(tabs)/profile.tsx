@@ -1,15 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { errorMessage } from '../../../api/errors';
 import { Button } from '../../../components/Button';
 import { Card } from '../../../components/Card';
 import { ErrorText } from '../../../components/ErrorText';
+import { LanguageCard, LogoutButton, MenuItem } from '../../../components/ProfileMenu';
 import { Screen } from '../../../components/Screen';
 import { TextField } from '../../../components/TextField';
-import { qrCache } from '../../../features/access/qrCache';
-import { getLanguage, setLanguage, useT, type Language } from '../../../i18n';
+import { useT } from '../../../i18n';
 import { getApi } from '../../../lib/apiInstance';
 import { theme } from '../../../theme';
 
@@ -32,15 +32,6 @@ export default function Profile() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['profile'] }),
   });
 
-  const changeLanguage = useMutation({
-    mutationFn: async (lang: Language) => {
-      setLanguage(lang);
-      await api.updateProfile({ language: lang });
-    },
-  });
-
-  const lang = getLanguage();
-
   return (
     <Screen title={t('profile.title')}>
       <Card tone="white">
@@ -52,55 +43,16 @@ export default function Profile() {
         <Button title={t('profile.save')} onPress={() => save.mutate()} busy={save.isPending} />
       </Card>
 
-      <Card tone="light">
-        <Text style={styles.label}>{t('profile.language')}</Text>
-        <View style={styles.segment}>
-          {(['id', 'en'] as const).map((l) => (
-            <Pressable
-              key={l}
-              accessibilityRole="button"
-              accessibilityState={{ selected: lang === l }}
-              onPress={() => changeLanguage.mutate(l)}
-              style={[styles.segmentItem, lang === l && styles.segmentActive]}
-            >
-              <Text style={[styles.segmentText, lang === l && styles.segmentTextActive]}>{l === 'id' ? 'Bahasa Indonesia' : 'English'}</Text>
-            </Pressable>
-          ))}
-        </View>
+      <LanguageCard>
         <MenuItem label={t('profile.security')} onPress={() => router.push('/set-pin')} />
         <MenuItem label={t('profile.notifications')} onPress={() => router.push('/notifications')} />
-      </Card>
+      </LanguageCard>
 
-      <Button
-        title={t('profile.logout')}
-        variant="outline"
-        onPress={async () => {
-          // saved QRs open lockers: they must not outlive the session on this device
-          await qrCache.clearAll().catch(() => {});
-          await api.signOut();
-        }}
-      />
+      <LogoutButton />
     </Screen>
-  );
-}
-
-function MenuItem({ label, onPress }: { label: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" onPress={onPress} style={styles.menu}>
-      <Text style={styles.menuText}>{label}</Text>
-      <Text style={styles.menuText}>›</Text>
-    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
   ok: { color: theme.colors.success },
-  label: { fontWeight: '700', color: theme.colors.text },
-  segment: { flexDirection: 'row', gap: 8 },
-  segmentItem: { flex: 1, paddingVertical: 10, borderRadius: theme.radius.pill, borderWidth: 1, borderColor: theme.colors.navy, alignItems: 'center' },
-  segmentActive: { backgroundColor: theme.colors.navy },
-  segmentText: { color: theme.colors.navy, fontWeight: '600' },
-  segmentTextActive: { color: theme.colors.white },
-  menu: { flexDirection: 'row', justifyContent: 'space-between', paddingVertical: 12 },
-  menuText: { fontSize: 15, color: theme.colors.text },
 });
