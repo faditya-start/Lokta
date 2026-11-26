@@ -1,4 +1,4 @@
-import { accessErrorCopy, parseLoktaQr } from '@lokta/shared';
+import { parseLoktaQr } from '@lokta/shared';
 import { useQuery } from '@tanstack/react-query';
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
@@ -136,8 +136,8 @@ export default function Scan() {
 
       {mode === 'scan' && outcome.kind === 'overdue' && (
         <Card tone="white" style={styles.overdue}>
-          <Text style={styles.overdueTitle}>{accessErrorCopy.overdue_fee_unpaid.title}</Text>
-          <Text style={styles.text}>{accessErrorCopy.overdue_fee_unpaid.hint}</Text>
+          <Text style={styles.overdueTitle}>{t('access.overdue_fee_unpaid')}</Text>
+          <Text style={styles.text}>{t('access.overdue_hint')}</Text>
           {outcome.orderId && <Button title={t('order.pay_storage')} variant="danger" onPress={() => router.push(`/overdue/${outcome.orderId}`)} />}
         </Card>
       )}

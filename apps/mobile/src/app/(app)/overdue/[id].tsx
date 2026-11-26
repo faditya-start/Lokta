@@ -9,6 +9,8 @@ import { ErrorText } from '../../../components/ErrorText';
 import { Screen } from '../../../components/Screen';
 import { qrCache } from '../../../features/access/qrCache';
 import { PaymentMethodPicker } from '../../../features/payment/PaymentMethodPicker';
+import { TopUpCard } from '../../../features/payment/TopUpCard';
+import { errorCode } from '../../../api/errors';
 import { PinPad } from '../../../features/payment/PinPad';
 import { usePinPayment } from '../../../features/payment/usePinPayment';
 import { useT } from '../../../i18n';
@@ -22,13 +24,19 @@ export default function OverduePayment() {
   const api = getApi();
   const queryClient = useQueryClient();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const state = useQuery({ queryKey: ['accessState', id], queryFn: () => api.accessState(id) });
+  // always fresh: the fee grows at every 12-hour block edge, and the server charges its own figure
+  const state = useQuery({ queryKey: ['accessState', id], queryFn: () => api.accessState(id), staleTime: 0, refetchOnMount: 'always' });
   const balance = useQuery({ queryKey: ['balance'], queryFn: () => api.getBalance() });
   const [method, setMethod] = useState<PaymentMethod>('lokta_credit');
 
   const pay = useCallback(
     async (ticket?: string) => {
-      await api.payOverdue(id, method, ticket);
+      try {
+        await api.payOverdue(id, method, ticket);
+      } catch (e) {
+        // nothing due = already paid (e.g. the first attempt's answer was lost): carry on to the new QR
+        if (errorCode(e) !== 'nothing_due') throw e;
+      }
     },
     [api, id, method],
   );
@@ -65,7 +73,7 @@ export default function OverduePayment() {
         <Text style={styles.amount}>{formatRupiah(amount)}</Text>
       </Card>
       <PaymentMethodPicker value={method} onChange={setMethod} balance={balance.data} />
-      {lowBalance && <ErrorText message={t('errors.insufficient_balance')} />}
+      {lowBalance && <TopUpCard />}
       <ErrorText message={payment.error} />
       <Button
         title={t('pay.pay_now')}

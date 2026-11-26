@@ -198,6 +198,14 @@ export const id = {
   'auth.password_mismatch': 'Konfirmasi password tidak sama',
   'auth.fill_all': 'Lengkapi semua kolom',
 
+  'access.overdue_fee_unpaid': 'Biaya penyimpanan tambahan belum dibayar',
+  'access.overdue_hint': 'Bayar di aplikasi LOKTA untuk mendapatkan QR baru',
+  'access.access_revoked': 'QR ini sudah tidak berlaku',
+  'access.wrong_station': 'Paket ini tidak berada di stasiun ini',
+  'access.invalid_token': 'QR tidak dikenali',
+  'access.already_picked_up': 'Paket sudah diambil',
+  'access.not_ready': 'Paket belum masuk loker',
+
   'errors.no_compartment_available': 'Loker ukuran ini sedang penuh di stasiun tersebut',
   'errors.station_offline': 'Stasiun sedang offline',
   'errors.reservation_expired': 'Waktu pembayaran habis',

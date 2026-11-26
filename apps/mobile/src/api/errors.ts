@@ -1,4 +1,4 @@
-import { accessErrorCopy, isAccessErrorCode } from '@lokta/shared';
+import { isAccessErrorCode } from '@lokta/shared';
 import { t, type TKey } from '../i18n';
 import { LoktaApiError } from './types';
 
@@ -11,7 +11,7 @@ const KNOWN = new Set([
 /** User-facing text for any error thrown by LoktaApi (or anything else). */
 export function errorMessage(error: unknown): string {
   if (error instanceof LoktaApiError) {
-    if (isAccessErrorCode(error.code)) return accessErrorCopy[error.code].title;
+    if (isAccessErrorCode(error.code)) return t(`access.${error.code}` as TKey);
     if (KNOWN.has(error.code)) return t(`errors.${error.code}` as TKey);
   }
   return t('errors.unknown');

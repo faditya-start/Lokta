@@ -29,3 +29,13 @@ it('has the five tabs from the mockup', async () => {
     expect(screen.getByLabelText(name)).toBeTruthy();
   }
 });
+
+it('applies the language saved in the profile on startup', async () => {
+  const api = new FakeLoktaApi();
+  api.profile.language = 'en';
+  setApi(api);
+  await renderRouter('./src/app', { initialUrl: '/' });
+  expect(await screen.findByText('Hi, Indy Agustin')).toBeTruthy();
+  const { setLanguage } = jest.requireActual('../src/i18n');
+  setLanguage('id');
+});

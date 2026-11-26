@@ -71,3 +71,29 @@ it('cancels an unpaid order', async () => {
   await fireEvent.press(await screen.findByRole('button', { name: 'Batalkan' }));
   await waitFor(() => expect(api.order(order.id).status).toBe('cancelled'));
 });
+
+it('disables payment the moment the reservation countdown reaches zero', async () => {
+  const api = new FakeLoktaApi();
+  setApi(api);
+  const order = await api.createOrder({ stationId: 'st-fatmawati', size: 'S', packageRef: 'TICK-1' });
+  api.order(order.id).reserved_until = new Date(Date.now() + 1500).toISOString();
+  await renderRouter('./src/app', { initialUrl: `/pay/${order.id}` });
+  const payNow = await screen.findByRole('button', { name: 'Bayar Sekarang' });
+  await waitFor(() => expect(payNow).toBeEnabled());
+  expect(await screen.findByText('Waktu pembayaran habis', {}, { timeout: 5000 })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Bayar Sekarang' })).toBeDisabled();
+});
+
+it('a double tap on Bayar Sekarang pays once', async () => {
+  const api = new FakeLoktaApi();
+  setApi(api);
+  const order = await api.createOrder({ stationId: 'st-fatmawati', size: 'S', packageRef: 'DBL-1' });
+  await renderRouter('./src/app', { initialUrl: `/pay/${order.id}` });
+  await fireEvent.press(await screen.findByRole('button', { name: 'GoPay' }));
+  const payNow = screen.getByRole('button', { name: 'Bayar Sekarang' });
+  await waitFor(() => expect(payNow).toBeEnabled());
+  await fireEvent.press(payNow);
+  await fireEvent.press(payNow);
+  expect(await screen.findByText('Pembayaran Berhasil!', {}, { timeout: 5000 })).toBeTruthy();
+  expect(api.calls.filter((c) => c.method === 'payOrder')).toHaveLength(1);
+});
