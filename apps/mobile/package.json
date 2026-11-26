@@ -68,6 +68,9 @@
     "testPathIgnorePatterns": [
       "/node_modules/",
       "/dist-check/"
+    ],
+    "setupFiles": [
+      "./jest.setup.ts"
     ]
   }
 }
