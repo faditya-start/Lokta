@@ -126,6 +126,7 @@ export const id = {
   'qr.fee_breakdown': '{blocks} × 12 jam = {amount}',
   'qr.done': 'Paket sudah diambil',
   'qr.not_ready': 'Paket belum masuk loker. QR muncul setelah kurir menaruh paket.',
+  'qr.renew_offline': 'QR tersimpan sudah tidak berlaku. Sambungkan internet untuk mendapatkan QR baru.',
   'qr.offline_no_cache': 'Tidak ada koneksi dan belum ada QR tersimpan. Buka halaman ini sekali saat online.',
 
   'overdue.title': 'Biaya Penyimpanan',

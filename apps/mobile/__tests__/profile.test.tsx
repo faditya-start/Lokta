@@ -1,6 +1,7 @@
 import { act, fireEvent, renderRouter, screen, testRouter, waitFor } from 'expo-router/testing-library';
 import { FakeLoktaApi } from '../src/api/fakeApi';
 import { setLanguage } from '../src/i18n';
+import { qrCache } from '../src/features/access/qrCache';
 import { setApi } from '../src/lib/apiInstance';
 
 afterEach(() => act(() => setLanguage('id')));
@@ -52,10 +53,27 @@ it('changes the PIN after the current one is verified', async () => {
   await waitFor(() => expect(api.pin).toBe('654321'));
 });
 
-it('logs out', async () => {
+const savedEntry = (userId: string) => ({
+  token: { token: 'lk_x', qr: 'LOKTA:A:lk_x', expires_at: new Date(Date.now() + 3600_000).toISOString(), access_version: 1 },
+  userId, code: 'LKT000103', stationName: 'MRT Fatmawati', compartmentNumber: 1,
+});
+
+it('logs out and removes saved QRs from the device', async () => {
   const api = new FakeLoktaApi();
   setApi(api);
+  await qrCache.save('o-LKT000103', savedEntry(api.profile.id));
   await renderRouter('./src/app', { initialUrl: '/profile' });
   await fireEvent.press(await screen.findByRole('button', { name: 'Keluar' }));
   expect(await screen.findByRole('button', { name: 'Masuk' })).toBeTruthy();
+  await expect(qrCache.list()).resolves.toEqual([]);
+});
+
+it('a different user signing in never inherits the previous user’s saved QRs', async () => {
+  const api = new FakeLoktaApi();
+  setApi(api);
+  await qrCache.clearAll();
+  await qrCache.save('o-old', savedEntry('previous-user'));
+  await renderRouter('./src/app', { initialUrl: '/' });
+  await screen.findByText('Halo, Indy Agustin');
+  await waitFor(async () => expect(await qrCache.list()).toEqual([]));
 });

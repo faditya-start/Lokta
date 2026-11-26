@@ -11,7 +11,7 @@ async function typePin(pin: string) {
 }
 
 beforeEach(async () => {
-  await qrCache.clear('o-LKT000103');
+  await qrCache.clearAll();
 });
 
 it('shows the access QR for a ready parcel and shares it', async () => {
@@ -43,6 +43,54 @@ it('overdue parcel: pay the storage fee, then a new QR appears', async () => {
   expect((await screen.findByTestId('access-qr')).props.children).toMatch(/^LOKTA:A:lk_/);
   expect(api.balance).toBe(148000);
   expect(api.accessVersions.get('o-LKT000103')).toBe(2);
+});
+
+const USER = 'ac000000-0000-4000-8000-000000000001';
+const savedToken = () => ({
+  token: 'lk_saved', qr: 'LOKTA:A:lk_saved', expires_at: new Date(Date.now() + 3600_000).toISOString(), access_version: 1,
+});
+
+it('shows the saved QR with the device-copy label when offline', async () => {
+  const api = new FakeLoktaApi();
+  await qrCache.save('o-LKT000103', { token: savedToken(), userId: USER, code: 'LKT000103', stationName: 'MRT Fatmawati', compartmentNumber: 1 });
+  api.online = false;
+  setApi(api);
+  await renderRouter('./src/app', { initialUrl: '/qr/o-LKT000103' });
+  expect((await screen.findByTestId('access-qr')).props.children).toBe('LOKTA:A:lk_saved');
+  expect(screen.getByText('Ditampilkan dari penyimpanan perangkat')).toBeTruthy();
+});
+
+it('shows an error with retry — not a saved QR — when the server refuses', async () => {
+  const api = new FakeLoktaApi();
+  await qrCache.save('o-LKT000103', { token: savedToken(), userId: USER, code: 'LKT000103', stationName: 'MRT Fatmawati', compartmentNumber: 1 });
+  api.failNext('accessState', 'forbidden');
+  setApi(api);
+  await renderRouter('./src/app', { initialUrl: '/qr/o-LKT000103' });
+  expect(await screen.findByText('Akses ditolak')).toBeTruthy();
+  expect(screen.queryByTestId('access-qr')).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Coba lagi' }));
+  expect(await screen.findByTestId('access-qr')).toBeTruthy();
+});
+
+it('never shows another user’s saved QR', async () => {
+  const api = new FakeLoktaApi();
+  await qrCache.save('o-LKT000103', { token: savedToken(), userId: 'someone-else', code: 'LKT000103', stationName: 'MRT Fatmawati', compartmentNumber: 1 });
+  api.online = false;
+  setApi(api);
+  await renderRouter('./src/app', { initialUrl: '/qr/o-LKT000103' });
+  expect(await screen.findByText(/Tidak ada koneksi dan belum ada QR tersimpan/)).toBeTruthy();
+  expect(screen.queryByTestId('access-qr')).toBeNull();
+});
+
+it('asks to reconnect when the saved QR is out of date and renewing fails', async () => {
+  const api = new FakeLoktaApi();
+  await qrCache.save('o-LKT000103', { token: savedToken(), userId: USER, code: 'LKT000103', stationName: 'MRT Fatmawati', compartmentNumber: 1 });
+  api.accessVersions.set('o-LKT000103', 2);
+  api.failNext('issueAccessToken', 'network');
+  setApi(api);
+  await renderRouter('./src/app', { initialUrl: '/qr/o-LKT000103' });
+  expect(await screen.findByText('QR tersimpan sudah tidak berlaku. Sambungkan internet untuk mendapatkan QR baru.')).toBeTruthy();
+  expect(screen.queryByTestId('access-qr')).toBeNull();
 });
 
 it('says the parcel was collected for a completed order', async () => {

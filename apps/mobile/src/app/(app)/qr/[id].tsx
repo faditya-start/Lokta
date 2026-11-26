@@ -20,26 +20,39 @@ import { theme } from '../../../theme';
 
 type QrRef = { toDataURL: (cb: (data: string) => void) => void };
 
+/** How long to wait for the server before showing the saved QR (weak signal at the locker). */
+export const SLOW_SERVER_MS = 3000;
+
 export default function AccessQr() {
   const t = useT();
   const router = useRouter();
   const api = getApi();
   const { id, renewed } = useLocalSearchParams<{ id: string; renewed?: string }>();
   const order = useQuery({ queryKey: ['order', id], queryFn: () => api.getOrder(id) });
-  const access = useQuery({ queryKey: ['access', id], queryFn: () => resolveAccess(api, id) });
+  const access = useQuery({
+    queryKey: ['access', id],
+    queryFn: async () => resolveAccess(api, id, await api.currentUserId()),
+    networkMode: 'always', // resolveAccess itself answers with the saved QR when offline
+  });
 
-  // show the device copy at once while the server is being asked (instant even with bad signal)
+  // With weak signal at the locker the server can be slow: after a short wait, show this
+  // user's saved copy (labelled) until the server answers. Server errors never fall back to it.
   const [cached, setCached] = useState<AccessToken | null>(null);
+  const [waitedLong, setWaitedLong] = useState(false);
   useEffect(() => {
     let alive = true;
-    qrCache.load(id).then((tok) => alive && setCached(tok));
+    api.currentUserId().then((uid) => qrCache.load(id, uid)).then((tok) => alive && setCached(tok));
+    const timer = setTimeout(() => alive && setWaitedLong(true), SLOW_SERVER_MS);
     return () => {
       alive = false;
+      clearTimeout(timer);
     };
-  }, [id]);
+  }, [api, id]);
 
   const qrRef = useRef<QrRef | null>(null);
-  const view = access.data ?? (cached ? { kind: 'qr' as const, token: cached, source: 'cache' as const } : undefined);
+  const view =
+    access.data ??
+    (access.isPending && waitedLong && cached ? { kind: 'qr' as const, token: cached, source: 'cache' as const } : undefined);
   const o = order.data;
   const lang = getLanguage();
 
@@ -52,7 +65,14 @@ export default function AccessQr() {
   return (
     <Screen title={t('qr.title')}>
       {renewed === '1' && view?.kind === 'qr' && <Text style={styles.renewed}>{t('qr.renewed')}</Text>}
-      <ErrorText message={access.error ? errorMessage(access.error) : null} />
+      {access.isError && (
+        <Card tone="white">
+          <ErrorText message={errorMessage(access.error)} />
+          <Button title={t('common.retry')} variant="outline" busy={access.isFetching} onPress={() => void access.refetch()} />
+        </Card>
+      )}
+      {access.isPending && !view && <Text style={styles.muted}>{t('common.loading')}</Text>}
+      {view?.kind === 'renew_offline' && <Text style={styles.info}>{t('qr.renew_offline')}</Text>}
 
       {view?.kind === 'qr' && (
         <>

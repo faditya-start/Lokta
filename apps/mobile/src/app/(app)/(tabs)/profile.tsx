@@ -8,6 +8,7 @@ import { Card } from '../../../components/Card';
 import { ErrorText } from '../../../components/ErrorText';
 import { Screen } from '../../../components/Screen';
 import { TextField } from '../../../components/TextField';
+import { qrCache } from '../../../features/access/qrCache';
 import { getLanguage, setLanguage, useT, type Language } from '../../../i18n';
 import { getApi } from '../../../lib/apiInstance';
 import { theme } from '../../../theme';
@@ -70,7 +71,15 @@ export default function Profile() {
         <MenuItem label={t('profile.notifications')} onPress={() => router.push('/notifications')} />
       </Card>
 
-      <Button title={t('profile.logout')} variant="outline" onPress={() => void api.signOut()} />
+      <Button
+        title={t('profile.logout')}
+        variant="outline"
+        onPress={async () => {
+          // saved QRs open lockers: they must not outlive the session on this device
+          await qrCache.clearAll().catch(() => {});
+          await api.signOut();
+        }}
+      />
     </Screen>
   );
 }

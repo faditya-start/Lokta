@@ -2,6 +2,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, View } from 'react-native';
+import { qrCache } from '../features/access/qrCache';
 import { createQueryClient } from '../lib/queryClient';
 import { useSession } from '../lib/useSession';
 import { theme } from '../theme';
@@ -17,6 +18,8 @@ export default function RootLayout() {
     if (session.status === 'loading') return;
     if (previousUser.current !== undefined && previousUser.current !== session.userId) queryClient.clear();
     previousUser.current = session.userId;
+    // a shared device: saved QRs of anyone else are dropped as soon as someone signs in
+    if (session.userId) void qrCache.keepOnlyUser(session.userId).catch(() => {});
   }, [session.userId, session.status, queryClient]);
 
   if (session.status === 'loading') {
