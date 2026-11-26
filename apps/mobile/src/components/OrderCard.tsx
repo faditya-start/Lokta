@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import type { OrderSummary } from '../api/types';
 import { useT } from '../i18n';
@@ -5,9 +6,9 @@ import { theme } from '../theme';
 import { Button } from './Button';
 import { StatusBadge } from './StatusBadge';
 
-type Props = { order: OrderSummary; onPress?: () => void; onShowQr?: () => void };
+type Props = { order: OrderSummary; onPress?: () => void; onShowQr?: () => void; children?: ReactNode };
 
-export function OrderCard({ order, onPress, onShowQr }: Props) {
+export function OrderCard({ order, onPress, onShowQr, children }: Props) {
   const t = useT();
   const title = order.shop_name ?? order.package_ref ?? order.code;
   return (
@@ -27,6 +28,7 @@ export function OrderCard({ order, onPress, onShowQr }: Props) {
       {onShowQr && (order.status === 'ready_for_pickup' || order.status === 'overdue') && (
         <Button title={t('home.show_qr')} onPress={onShowQr} />
       )}
+      {children}
     </Pressable>
   );
 }
