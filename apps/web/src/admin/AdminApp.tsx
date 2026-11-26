@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
 import { copy } from '../copy';
+import { AnomaliesPage } from './pages/AnomaliesPage';
 import { OverviewPage } from './pages/OverviewPage';
+import { StationDetailPage } from './pages/StationDetailPage';
 import { StationsPage } from './pages/StationsPage';
 import type { AdminApi } from './types';
 import { useAdminRealtime } from './useAdminRealtime';
@@ -55,7 +57,11 @@ function Shell({ api, onLogout }: Props) {
       </nav>
       <main className="flex-1 p-4 md:p-8">
         {view.page === 'overview' && <OverviewPage api={api} />}
-        {view.page === 'stations' && <StationsPage api={api} />}
+        {view.page === 'stations' && <StationsPage api={api} onOpen={(stationId) => setView({ page: 'station', stationId })} />}
+        {view.page === 'station' && (
+          <StationDetailPage api={api} stationId={view.stationId} onBack={() => setView({ page: 'stations' })} />
+        )}
+        {view.page === 'anomalies' && <AnomaliesPage api={api} />}
       </main>
     </div>
   );
