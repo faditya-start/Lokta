@@ -71,8 +71,12 @@
       "/dist-check/"
     ],
     "setupFiles": [
-      "./jest.setup.ts"
+      "./jest.setup.tsx"
     ],
-    "testTimeout": 20000
+    "testTimeout": 20000,
+    "setupFilesAfterEnv": [
+      "./jest.after-env.ts"
+    ],
+    "maxWorkers": 4
   }
 }
