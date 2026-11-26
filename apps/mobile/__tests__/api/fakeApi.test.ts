@@ -40,3 +40,39 @@ it('notifies subscribers of order changes', () => {
   api.emitOrderChange('o2');
   expect(seen).toEqual(['o1']);
 });
+
+describe('courier', () => {
+  const courier = () => {
+    const api = new FakeLoktaApi();
+    api.profile.role = 'courier';
+    return api;
+  };
+
+  it('lists drop-off tasks with station coordinates', async () => {
+    const tasks = await courier().courierTasks();
+    expect(tasks.map((t) => t.code)).toEqual(['LKT000101', 'LKT000102']);
+    expect(tasks[0]!.station).toMatchObject({ name: 'MRT Fatmawati', lat: -6.29245, lng: 106.79295 });
+  });
+
+  it('picks up once, and refuses an order another courier took', async () => {
+    const api = courier();
+    await api.courierPickup('o-LKT000101');
+    expect((await api.getOrder('o-LKT000101')).status).toBe('in_transit');
+    await expect(api.courierPickup('o-LKT000101')).rejects.toMatchObject({ code: 'invalid_status' });
+    api.couriers.set('o-LKT000102', 'someone-else');
+    api.order('LKT000102').status = 'awaiting_dropoff';
+    await expect(api.courierPickup('o-LKT000102')).rejects.toMatchObject({ code: 'order_taken' });
+  });
+
+  it('moves a parcel that does not fit to the next size up', async () => {
+    const api = courier();
+    api.order('LKT000101').size = 'S';
+    await expect(api.reportProblem('o-LKT000101', 'parcel_too_big')).resolves.toMatchObject({ status: 'moved', size: 'M' });
+  });
+
+  it('reports no replacement when no larger size exists', async () => {
+    const api = courier();
+    api.order('LKT000101').size = 'L';
+    await expect(api.reportProblem('o-LKT000101', 'parcel_too_big')).resolves.toEqual({ status: 'no_replacement' });
+  });
+});

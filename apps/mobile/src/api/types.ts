@@ -82,6 +82,17 @@ export type AppNotification = {
   created_at: string;
 };
 
+export type CourierTask = Omit<OrderSummary, 'station'> & {
+  station: { id: string; name: string; lat: number; lng: number };
+  courier_id: string | null;
+};
+
+export type ProblemKind = 'compartment_broken' | 'parcel_too_big';
+
+export type ProblemResult =
+  | { status: 'moved'; compartment_number: number; size: CompartmentSize; previous_number: number }
+  | { status: 'no_replacement' };
+
 export type CreateOrderInput = {
   stationId: string;
   size: CompartmentSize;
@@ -139,4 +150,12 @@ export interface LoktaApi {
   listNotifications(): Promise<AppNotification[]>;
   markNotificationRead(id: string): Promise<void>;
   subscribeUser(userId: string, handlers: UserHandlers): () => void;
+
+  // ---------- courier ----------
+  /** Drop-off work visible to this courier (theirs or unclaimed), oldest first. */
+  courierTasks(): Promise<CourierTask[]>;
+  /** Parcels this courier has put into lockers, newest first. */
+  courierHistory(): Promise<OrderSummary[]>;
+  courierPickup(orderId: string): Promise<void>;
+  reportProblem(orderId: string, kind: ProblemKind, note?: string): Promise<ProblemResult>;
 }

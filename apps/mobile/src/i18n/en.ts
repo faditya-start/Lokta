@@ -223,5 +223,7 @@ export const en: Record<TKey, string> = {
   'errors.email_taken': 'Email is already registered',
   'errors.network': 'No internet connection',
   'errors.forbidden': 'Access denied',
+  'errors.order_taken': 'Another courier already took this package',
+  'errors.invalid_kind': 'Unknown problem type',
   'errors.unknown': 'Something went wrong, please try again',
 };

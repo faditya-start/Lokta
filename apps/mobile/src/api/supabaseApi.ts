@@ -8,7 +8,9 @@ import {
   type LoktaApi,
   type OrderDetail,
   type OrderEvent,
+  type CourierTask,
   type OrderSummary,
+  type ProblemResult,
   type Profile,
   type Quote,
   type StationOption,
@@ -18,6 +20,8 @@ import {
 
 const ORDER_COLUMNS =
   'id, code, status, size, shop_name, package_ref, total, reserved_until, ready_at, created_at, station:stations(id, name), compartment:compartments(number)';
+const COURIER_COLUMNS =
+  'id, code, status, size, shop_name, package_ref, total, reserved_until, ready_at, created_at, courier_id, station:stations(id, name, lat, lng), compartment:compartments(number)';
 const ORDER_DETAIL_COLUMNS = `${ORDER_COLUMNS}, items, base_price, service_fee, discount, access_version, paid_at, picked_up_at`;
 const PROFILE_COLUMNS = 'id, full_name, phone, address, avatar_url, language, role';
 const NOTIFICATION_COLUMNS = 'id, type, title, body, data, read_at, created_at';
@@ -191,6 +195,35 @@ export function createSupabaseLoktaApi(client: LoktaClient): LoktaApi {
       const { error } = await client.from('notifications').update({ read_at: new Date().toISOString() }).eq('id', id);
       if (error) fail(error);
     },
+
+    async courierTasks() {
+      const { data, error } = await client
+        .from('orders')
+        .select(`${COURIER_COLUMNS}`)
+        .in('status', ['awaiting_dropoff', 'in_transit'])
+        .order('created_at');
+      if (error) fail(error);
+      return data as unknown as CourierTask[];
+    },
+
+    async courierHistory() {
+      const { data, error } = await client
+        .from('orders')
+        .select(ORDER_COLUMNS)
+        .eq('courier_id', await uid())
+        .in('status', ['ready_for_pickup', 'overdue', 'picked_up', 'completed'])
+        .order('ready_at', { ascending: false })
+        .limit(50);
+      if (error) fail(error);
+      return data as unknown as OrderSummary[];
+    },
+
+    async courierPickup(orderId) {
+      await rpc('courier_pickup', { p_order: orderId });
+    },
+
+    reportProblem: (orderId, kind, note) =>
+      rpc<ProblemResult>('courier_report_problem', { p_order: orderId, p_kind: kind, p_note: note ?? null }),
 
     subscribeUser(userId, handlers) {
       let active = true;

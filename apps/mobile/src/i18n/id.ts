@@ -220,6 +220,8 @@ export const id = {
   'errors.email_taken': 'Email sudah terdaftar',
   'errors.network': 'Tidak ada koneksi internet',
   'errors.forbidden': 'Akses ditolak',
+  'errors.order_taken': 'Paket ini sudah diambil kurir lain',
+  'errors.invalid_kind': 'Jenis masalah tidak dikenal',
   'errors.unknown': 'Terjadi kesalahan, coba lagi',
 } as const;
 

@@ -4,12 +4,15 @@ import {
   type AccessState,
   type AccessToken,
   type AppNotification,
+  type CourierTask,
   type CreateOrderInput,
   type LoktaApi,
   type OrderDetail,
   type OrderEvent,
   type OrderSummary,
   type PaymentMethod,
+  type ProblemKind,
+  type ProblemResult,
   type Profile,
   type Quote,
   type StationOption,
@@ -61,6 +64,9 @@ export class FakeLoktaApi implements LoktaApi {
   accessVersions = new Map<string, number>();
   paidUntil = new Map<string, number>();
   notifications: AppNotification[] = [];
+  /** order id → courier id (null = unclaimed) */
+  couriers = new Map<string, string | null>();
+  courierId = 'ac000000-0000-4000-8000-000000000002';
 
   private failures = new Map<Method, string[]>();
   private authListeners = new Set<(id: string | null) => void>();
@@ -406,6 +412,54 @@ export class FakeLoktaApi implements LoktaApi {
     await this.call('markNotificationRead', [id]);
     const n = this.notifications.find((x) => x.id === id);
     if (n) n.read_at = iso(this.now());
+  }
+
+  // ---------- courier ----------
+  private stationOf(id: string) {
+    const s = this.stations.find((x) => x.stationId === id)!;
+    return { id: s.stationId, name: s.name, lat: s.lat, lng: s.lng };
+  }
+
+  async courierTasks(): Promise<CourierTask[]> {
+    await this.call('courierTasks', []);
+    return this.orders
+      .filter((o) => (o.status === 'awaiting_dropoff' || o.status === 'in_transit'))
+      .filter((o) => {
+        const c = this.couriers.get(o.id) ?? null;
+        return c === null || c === this.courierId;
+      })
+      .map((o) => ({ ...o, station: this.stationOf(o.station.id), courier_id: this.couriers.get(o.id) ?? null }));
+  }
+
+  async courierHistory(): Promise<OrderSummary[]> {
+    await this.call('courierHistory', []);
+    return this.orders.filter(
+      (o) => this.couriers.get(o.id) === this.courierId && ['ready_for_pickup', 'overdue', 'picked_up', 'completed'].includes(o.status),
+    );
+  }
+
+  async courierPickup(orderId: string) {
+    await this.call('courierPickup', [orderId]);
+    const o = this.ownOrder(orderId);
+    const c = this.couriers.get(orderId) ?? null;
+    if (c !== null && c !== this.courierId) throw new LoktaApiError('order_taken');
+    if (o.status !== 'awaiting_dropoff') throw new LoktaApiError('invalid_status');
+    this.couriers.set(orderId, this.courierId);
+    o.status = 'in_transit';
+  }
+
+  async reportProblem(orderId: string, kind: ProblemKind, _note?: string): Promise<ProblemResult> {
+    await this.call('reportProblem', [orderId, kind]);
+    if (kind !== 'compartment_broken' && kind !== 'parcel_too_big') throw new LoktaApiError('invalid_kind');
+    const o = this.ownOrder(orderId);
+    if (o.status !== 'awaiting_dropoff' && o.status !== 'in_transit') throw new LoktaApiError('invalid_status');
+    const next = kind === 'compartment_broken' ? o.size : o.size === 'S' ? 'M' : o.size === 'M' ? 'L' : null;
+    if (!next) return { status: 'no_replacement' };
+    const previous = o.compartment?.number ?? 0;
+    o.size = next;
+    o.compartment = { number: 13 };
+    this.couriers.set(orderId, this.couriers.get(orderId) ?? this.courierId);
+    return { status: 'moved', compartment_number: 13, size: next, previous_number: previous };
   }
 
   subscribeUser(userId: string, handlers: UserHandlers) {
