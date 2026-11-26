@@ -31,6 +31,13 @@ export const en: Record<TKey, string> = {
   'app.role_refused': 'This account cannot be used in the app',
   'app.role_refused_hint': 'Admin accounts use the LOKTA web dashboard; device accounts use the locker simulator.',
 
+  'courier.empty': 'No delivery tasks yet',
+  'courier.parcels': '{n} parcels',
+  'courier.navigate': 'Navigate',
+  'courier.start_station': 'Start at station',
+  'courier.picked_up': 'Picked up from seller',
+  'courier.parcel_line': '{size} · Locker #{number}',
+
   'profile.title': 'Profile',
   'profile.save': 'Save',
   'profile.saved': 'Profile saved',

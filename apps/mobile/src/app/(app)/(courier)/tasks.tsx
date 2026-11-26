@@ -1,7 +1,75 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Linking, StyleSheet, Text, View } from 'react-native';
+import { errorMessage } from '../../../api/errors';
+import type { CourierTask } from '../../../api/types';
+import { Button } from '../../../components/Button';
+import { Card } from '../../../components/Card';
+import { ErrorText } from '../../../components/ErrorText';
 import { Screen } from '../../../components/Screen';
+import { StatusBadge } from '../../../components/StatusBadge';
+import { directionsUrl, groupTasksByStation, sizeSummary } from '../../../features/courier/groupTasks';
 import { useT } from '../../../i18n';
+import { getApi } from '../../../lib/apiInstance';
+import { theme } from '../../../theme';
 
 export default function Tasks() {
   const t = useT();
-  return <Screen title={t('tabs.tasks')}>{null}</Screen>;
+  const queryClient = useQueryClient();
+  const tasks = useQuery({ queryKey: ['courierTasks'], queryFn: () => getApi().courierTasks() });
+  const pickup = useMutation({
+    mutationFn: (orderId: string) => getApi().courierPickup(orderId),
+    // reload either way: on order_taken the parcel leaves this list
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['courierTasks'] }),
+  });
+
+  const groups = groupTasksByStation(tasks.data ?? []);
+
+  return (
+    <Screen title={t('tabs.tasks')}>
+      <ErrorText message={tasks.error ? errorMessage(tasks.error) : pickup.error ? errorMessage(pickup.error) : null} />
+      {tasks.isSuccess && groups.length === 0 && <Text style={styles.muted}>{t('courier.empty')}</Text>}
+      {groups.map((g) => (
+        <Card key={g.station.id} tone="white">
+          <View style={styles.row}>
+            <View style={styles.grow}>
+              <Text style={styles.title}>{g.station.name}</Text>
+              <Text style={styles.muted}>
+                {t('courier.parcels', { n: g.tasks.length })} · {sizeSummary(g.sizes)}
+              </Text>
+            </View>
+          </View>
+          <Button title={t('courier.navigate')} variant="outline" onPress={() => void Linking.openURL(directionsUrl(g.station))} />
+          {g.tasks.map((task) => (
+            <TaskRow key={task.id} task={task} busy={pickup.isPending && pickup.variables === task.id} onPickup={() => pickup.mutate(task.id)} />
+          ))}
+        </Card>
+      ))}
+    </Screen>
+  );
 }
+
+function TaskRow({ task, busy, onPickup }: { task: CourierTask; busy: boolean; onPickup: () => void }) {
+  const t = useT();
+  return (
+    <View style={styles.task}>
+      <View style={styles.row}>
+        <View style={styles.grow}>
+          <Text style={styles.code}>{task.code}</Text>
+          {task.package_ref && <Text style={styles.muted}>{task.package_ref}</Text>}
+          <Text style={styles.muted}>{t('courier.parcel_line', { size: task.size, number: task.compartment?.number ?? '-' })}</Text>
+        </View>
+        <StatusBadge status={task.status} />
+      </View>
+      {task.status === 'awaiting_dropoff' && <Button title={t('courier.picked_up')} onPress={onPickup} busy={busy} />}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  grow: { flex: 1 },
+  title: { fontSize: 16, fontWeight: '700', color: theme.colors.text },
+  code: { fontWeight: '700', color: theme.colors.text },
+  muted: { color: theme.colors.muted, fontSize: 13 },
+  task: { gap: 8, paddingTop: 10, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: theme.colors.muted },
+});

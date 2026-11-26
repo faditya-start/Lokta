@@ -28,6 +28,13 @@ export const id = {
   'app.role_refused': 'Akun ini tidak bisa dipakai di aplikasi',
   'app.role_refused_hint': 'Akun admin memakai dashboard web LOKTA, akun perangkat memakai simulator loker.',
 
+  'courier.empty': 'Belum ada tugas pengantaran',
+  'courier.parcels': '{n} paket',
+  'courier.navigate': 'Navigasi',
+  'courier.start_station': 'Mulai di stasiun',
+  'courier.picked_up': 'Sudah diambil dari penjual',
+  'courier.parcel_line': '{size} · Loker #{number}',
+
   'profile.title': 'Profil',
   'profile.save': 'Simpan',
   'profile.saved': 'Profil tersimpan',
