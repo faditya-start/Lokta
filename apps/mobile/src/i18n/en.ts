@@ -52,6 +52,10 @@ export const en: Record<TKey, string> = {
   'courier.moved': 'Moved to locker #{number}',
   'courier.no_replacement': 'No replacement locker — contact the operator',
 
+  'courier.history_empty': 'No finished tasks yet',
+  'courier.dropped_at': 'Dropped off {time}',
+  'courier.role_label': 'LOKTA courier',
+
   'profile.title': 'Profile',
   'profile.save': 'Save',
   'profile.saved': 'Profile saved',

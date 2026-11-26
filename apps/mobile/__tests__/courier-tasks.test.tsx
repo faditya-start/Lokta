@@ -40,3 +40,26 @@ it('a parcel taken by another courier shows a message', async () => {
   await fireEvent.press(await screen.findByRole('button', { name: 'Sudah diambil dari penjual' }));
   expect(await screen.findByText('Paket ini sudah diambil kurir lain')).toBeTruthy();
 });
+
+it('Riwayat lists parcels this courier delivered', async () => {
+  const api = courier();
+  api.couriers.set('o-LKT000103', api.courierId);
+  await renderRouter('./src/app', { initialUrl: '/history' });
+  expect(await screen.findByText('LKT000103')).toBeTruthy();
+  expect(screen.getByText('Loker #1 · MRT Fatmawati')).toBeTruthy();
+  expect(screen.getByText('Siap diambil')).toBeTruthy();
+});
+
+it('Riwayat is empty before any delivery', async () => {
+  courier();
+  await renderRouter('./src/app', { initialUrl: '/history' });
+  expect(await screen.findByText('Belum ada tugas selesai')).toBeTruthy();
+});
+
+it('the courier profile shows name and phone with language and logout', async () => {
+  courier();
+  await renderRouter('./src/app', { initialUrl: '/courier-profile' });
+  expect(await screen.findByText('Indy Agustin')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'English' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Keluar' })).toBeTruthy();
+});

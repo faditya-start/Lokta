@@ -49,6 +49,10 @@ export const id = {
   'courier.moved': 'Dipindah ke loker #{number}',
   'courier.no_replacement': 'Tidak ada loker pengganti — hubungi operator',
 
+  'courier.history_empty': 'Belum ada tugas selesai',
+  'courier.dropped_at': 'Ditaruh {time}',
+  'courier.role_label': 'Kurir LOKTA',
+
   'profile.title': 'Profil',
   'profile.save': 'Simpan',
   'profile.saved': 'Profil tersimpan',
