@@ -117,9 +117,9 @@ select is((select count(*)::text from public.unlock_commands), (select v from va
 select is(public.mark_overdue_orders(), 1, 'one order past free storage');
 select is((select status from public.orders where code = 'LKT100003'), 'overdue'::public.order_status, 'order marked overdue');
 select tests.authenticate_as((select id from ids where name = 'a'));
-select is(public.request_unlock('00000000-0000-4000-8000-0000000000f1', (select v from vals where name = 'n2'),
-                                (select id from public.orders where code = 'LKT100003')) ->> 'status',
-          'unlocking', 'overdue order can still be picked up');
+select throws_ok(format('select public.request_unlock(%L, %L, %L)', '00000000-0000-4000-8000-0000000000f1',
+                        (select v from vals where name = 'n2'), (select id from public.orders where code = 'LKT100003')),
+                 'P0001', 'overdue_fee_unpaid', 'overdue order is blocked until the fee is paid');
 
 -- QR state never initialised / rotated only once must not accept arbitrary codes
 select tests.clear_auth();
