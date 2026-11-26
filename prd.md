@@ -103,7 +103,7 @@ Bagaimana loker tahu scan itu untuk dia: hanya ada satu QR/pemindai per unit (di
 7. App menampilkan layar "Loker #13 terbuka — ambil paket Anda & tutup pintu" dengan status live (pintu terbuka → paket terdeteksi/terambil → pintu terkunci).
 
 **Mode 2 — Show QR (kiosk memindai app)** — sesuai mockup "Your Package is Ready!"
-1. App menampilkan **QR akses** order (token sekali pakai, ditandatangani server, berlaku 5 menit, auto-refresh).
+1. App menampilkan **QR akses** order: token acak yang disimpan server sebagai hash, **berlaku sampai masa simpan (gratis atau yang sudah dibayar) berakhir**, dan dicabut otomatis saat versi akses order naik (setelah biaya overdue dibayar). QR boleh disimpan atau di-share; kiosk tetap menolaknya bila stasiunnya salah, versinya lama, atau masa simpannya habis.
 2. Simulator kiosk memakai **webcam laptop** (atau input manual token untuk fallback) untuk memindai QR.
 3. Server memvalidasi token → kompartemen terbuka → alur selanjutnya sama.
 
