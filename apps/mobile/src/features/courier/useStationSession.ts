@@ -8,8 +8,9 @@ import { getApi } from '../../lib/apiInstance';
 export type ParcelStatus = 'idle' | 'opening' | 'open' | 'done';
 
 /**
- * One kiosk scan, several drop-offs (PRD KUR-3). The scanned code is kept and reused for
- * every parcel until the kiosk rotates it (`qr_expired` → `needsRescan`, the list stays).
+ * One kiosk scan, several drop-offs (PRD KUR-3). The first open with the scanned code returns
+ * a station ticket (10 min); every later open sends both, so the kiosk rotating its code does not
+ * interrupt the drop-off. Only when both are stale does `qr_expired` ask for a rescan (the list stays).
  * Parcels opened in this session stay listed after they leave the task list as delivered.
  */
 export function useStationSession(stationId: string) {
@@ -23,6 +24,8 @@ export function useStationSession(stationId: string) {
   const [notes, setNotes] = useState<Record<string, string>>({});
   // a ref, not state: two presses in the same frame must not both reach the API
   const inFlight = useRef(new Set<string>());
+  // read at call time by open(); never rendered
+  const ticket = useRef<string | undefined>(undefined);
 
   const live = useQuery({ queryKey: ['courierTasks'], queryFn: () => getApi().courierTasks() });
   const here = (live.data ?? []).filter((task) => task.station.id === stationId);
@@ -62,8 +65,9 @@ export function useStationSession(stationId: string) {
     setOpening((o) => ({ ...o, [orderId]: true }));
     setMessage(null);
     try {
-      const result = await getApi().requestUnlock(stationId, code, orderId);
+      const result = await getApi().requestUnlock(stationId, code, orderId, ticket.current);
       if (result.status === 'unlocking') {
+        if (result.ticket) ticket.current = result.ticket;
         const task = tasks.find((x) => x.id === orderId);
         if (task) setOpened((o) => ({ ...o, [orderId]: task }));
         setNumbers((n) => ({ ...n, [orderId]: result.compartment_number }));

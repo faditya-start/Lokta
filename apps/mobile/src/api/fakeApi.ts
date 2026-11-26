@@ -67,6 +67,10 @@ export class FakeLoktaApi implements LoktaApi {
   /** order id → courier id (null = unclaimed) */
   couriers = new Map<string, string | null>();
   courierId = 'ac000000-0000-4000-8000-000000000002';
+  /** Station tickets handed out (`<stationId>:<ticket>`); clear to simulate expiry. */
+  stationTickets = new Set<string>();
+  /** The kiosk code the app holds has rotated away: only a valid courier ticket still opens. */
+  codeExpired = false;
 
   private failures = new Map<Method, string[]>();
   private authListeners = new Set<(id: string | null) => void>();
@@ -385,8 +389,10 @@ export class FakeLoktaApi implements LoktaApi {
     return { amount: d.amount, window_end: iso(until), access_version: version };
   }
 
-  async requestUnlock(stationId: string, code: string, orderId?: string): Promise<UnlockResult> {
-    await this.call('requestUnlock', [stationId, code, orderId]);
+  async requestUnlock(stationId: string, code: string, orderId?: string, ticket?: string): Promise<UnlockResult> {
+    await this.call('requestUnlock', ticket === undefined ? [stationId, code, orderId] : [stationId, code, orderId, ticket]);
+    const ticketOk = this.profile.role === 'courier' && ticket !== undefined && this.stationTickets.has(`${stationId}:${ticket}`);
+    if (this.codeExpired && !ticketOk) throw new LoktaApiError('qr_expired');
     if (this.profile.role === 'courier') {
       // drop-off: the courier's own (or unclaimed) parcels for this station
       const mine = this.orders.filter(
@@ -398,7 +404,11 @@ export class FakeLoktaApi implements LoktaApi {
         return { status: 'choose_order', orders: mine.map((o) => ({ id: o.id, code: o.code, compartment_number: o.compartment?.number ?? 0, size: o.size })) };
       }
       this.couriers.set(mine[0]!.id, this.courierId);
-      return { status: 'unlocking', command_id: `cmd-${++this.seq}`, order_id: mine[0]!.id, compartment_number: mine[0]!.compartment?.number ?? 0 };
+      const result: UnlockResult = { status: 'unlocking', command_id: `cmd-${++this.seq}`, order_id: mine[0]!.id, compartment_number: mine[0]!.compartment?.number ?? 0 };
+      if (this.codeExpired) return result; // opened with the ticket: not renewed
+      const issued = `st_fake${++this.seq}`;
+      this.stationTickets.add(`${stationId}:${issued}`);
+      return { ...result, ticket: issued, ticket_expires_at: iso(this.now() + 10 * 60_000) };
     }
     const candidates = this.orders.filter(
       (o) => o.station.id === stationId && (o.status === 'ready_for_pickup' || o.status === 'overdue') && (!orderId || o.id === orderId),

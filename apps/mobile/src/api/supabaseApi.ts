@@ -176,8 +176,8 @@ export function createSupabaseLoktaApi(client: LoktaClient): LoktaApi {
     issueAccessToken: (orderId) => rpc<AccessToken>('issue_access_token', { p_order: orderId }),
     payOverdue: (orderId, method, ticket) =>
       rpc('pay_overdue', { p_order: orderId, p_method: method, p_pin_ticket: ticket ?? null }),
-    requestUnlock: (stationId, code, orderId) =>
-      rpc<UnlockResult>('request_unlock', { p_station: stationId, p_code: code, p_order: orderId ?? null }),
+    requestUnlock: (stationId, code, orderId, ticket) =>
+      rpc<UnlockResult>('request_unlock', { p_station: stationId, p_code: code, p_order: orderId ?? null, p_ticket: ticket ?? null }),
 
     // ---------- notifications ----------
     async listNotifications() {

@@ -74,7 +74,7 @@ Demo dengan data seed: `LKT000101` (Shopee Products, Sedang) masih di penjual da
 6. Keluar, lalu masuk sebagai customer. Order `LKT000101` sekarang **Siap diambil**.
 
 Catatan:
-- Kode kiosk berganti berkala. Bila sudah berganti, app menampilkan **Kode kiosk sudah berganti — pindai ulang**; paket yang sudah tersimpan tetap di daftar.
+- Kode kiosk berganti tiap 30 detik. Buka loker pertama memberi app *ticket stasiun* (10 menit), sehingga paket berikutnya tetap bisa dibuka tanpa memindai ulang. Setelah 10 menit sejak pindai, app menampilkan **Kode kiosk sudah berganti — pindai ulang**; paket yang sudah tersimpan tetap di daftar.
 - **Laporkan masalah → Paket tidak muat** memindah paket ke ukuran berikutnya, dan **Kompartemen rusak** memindahnya ke loker lain dengan ukuran sama. Loker yang rusak masuk maintenance. Bila tidak ada loker pengganti, app menampilkan **Tidak ada loker pengganti — hubungi operator**. Laporan tetap tercatat sebagai anomali untuk operator.
 - QR stasiun lain ditolak dengan **QR ini milik stasiun lain**.
 

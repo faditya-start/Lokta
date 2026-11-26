@@ -82,7 +82,7 @@ it('a rotated kiosk code asks for a rescan without losing finished parcels', asy
   await scan(encodeStationQr(KIOSK, 'n2'));
   await waitFor(() => expect(screen.queryByText('Kode kiosk sudah berganti — pindai ulang')).toBeNull());
   await fireEvent.press(screen.getByRole('button', { name: 'Buka loker #1' }));
-  await waitFor(() => expect(unlocks(api).at(-1)!.args).toEqual([KIOSK, 'n2', 'o-LKT000102']));
+  await waitFor(() => expect(unlocks(api).at(-1)!.args).toEqual([KIOSK, 'n2', 'o-LKT000102', expect.stringMatching(/^st_/)]));
   expect(await screen.findByText('Masukkan paket dan tutup pintu')).toBeTruthy();
 });
 
@@ -157,4 +157,27 @@ it('the manual code button starts the session', async () => {
   setup();
   await renderRouter('./src/app', { initialUrl: `/courier-station/${KIOSK}` });
   expect(await screen.findByRole('button', { name: 'Mulai sesi' })).toBeTruthy();
+});
+
+it('after the first open, the station ticket keeps working when the kiosk code rotates', async () => {
+  const api = await openSession(setup());
+  await fireEvent.press(screen.getByRole('button', { name: 'Buka loker #9' }));
+  await screen.findByText('Masukkan paket dan tutup pintu');
+
+  api.codeExpired = true; // the scanned code is long gone
+  await fireEvent.press(screen.getByRole('button', { name: 'Buka loker #1' }));
+  await waitFor(() => expect(unlocks(api)).toHaveLength(2));
+  expect(unlocks(api)[1]!.args[3]).toMatch(/^st_/);
+  await waitFor(() => expect(screen.getAllByText('Masukkan paket dan tutup pintu')).toHaveLength(2));
+  expect(screen.queryByText('Kode kiosk sudah berganti — pindai ulang')).toBeNull();
+});
+
+it('an expired ticket falls back to a rescan', async () => {
+  const api = await openSession(setup());
+  await fireEvent.press(screen.getByRole('button', { name: 'Buka loker #9' }));
+  await screen.findByText('Masukkan paket dan tutup pintu');
+  api.codeExpired = true;
+  api.stationTickets.clear(); // ten minutes later
+  await fireEvent.press(screen.getByRole('button', { name: 'Buka loker #1' }));
+  expect(await screen.findByText('Kode kiosk sudah berganti — pindai ulang')).toBeTruthy();
 });
