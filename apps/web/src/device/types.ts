@@ -1,3 +1,4 @@
+import type { UserRole } from '@lokta/shared';
 import type { AccessErrorCode, CompartmentSize } from '@lokta/shared';
 
 export type CompartmentRow = {
@@ -53,6 +54,8 @@ export type DeviceHandlers = {
 export interface DeviceApi {
   signIn(email: string, password: string): Promise<void>;
   signOut(): Promise<void>;
+  /** Role of the signed-in account (decides simulator vs admin dashboard); null when signed out. */
+  currentRole(): Promise<UserRole | null>;
   loadStation(): Promise<{ station: StationInfo; compartments: CompartmentRow[] }>;
   rotateNonce(): Promise<NonceInfo>;
   heartbeat(batteryPct: number, solarWatt: number): Promise<void>;
