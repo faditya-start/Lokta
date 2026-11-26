@@ -136,3 +136,15 @@ it('remote updates do not override a local opening animation', () => {
   expect(r.state.compartments.c2!.has_parcel).toBe(true);
   expect(r.state.compartments.c2!.status).toBe('occupied');
 });
+
+it('shows a rejection for 5 s, then falls back', () => {
+  const s = reduce(loaded(), { type: 'redeem_rejected', code: 'overdue_fee_unpaid', now: 1000 }).state;
+  expect(s.kiosk).toEqual({ kind: 'rejected', code: 'overdue_fee_unpaid' });
+  expect(reduce(s, { type: 'tick', now: 5999 }).state.kiosk).toEqual({ kind: 'rejected', code: 'overdue_fee_unpaid' });
+  expect(reduce(s, { type: 'tick', now: 6001 }).state.kiosk).toEqual({ kind: 'idle' });
+});
+
+it('offline still wins over a rejection', () => {
+  const s = reduce(loaded(), { type: 'redeem_rejected', code: 'access_revoked', now: 1000 }).state;
+  expect(reduce(s, { type: 'connection', online: false, now: 1100 }).state.kiosk).toEqual({ kind: 'offline' });
+});

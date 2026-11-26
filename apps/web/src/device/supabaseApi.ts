@@ -1,3 +1,4 @@
+import { isAccessErrorCode } from '@lokta/shared';
 import type { LoktaClient } from '../lib/supabase';
 import {
   DeviceApiError,
@@ -5,6 +6,7 @@ import {
   type CompartmentRow,
   type DeviceApi,
   type NonceInfo,
+  type RedeemResult,
   type UnlockCommand,
 } from './types';
 
@@ -82,6 +84,16 @@ export function createSupabaseDeviceApi(client: LoktaClient): DeviceApi {
     async report(compartmentId, event) {
       const { error } = await client.rpc('device_report', { p_compartment: compartmentId, p_type: event });
       if (error) fail(error);
+    },
+
+    async redeemToken(token): Promise<RedeemResult> {
+      const { data, error } = await client.rpc('device_redeem_token', { p_token: token });
+      if (error) {
+        if (isAccessErrorCode(error.message)) return { ok: false, code: error.message };
+        fail(error);
+      }
+      const d = data as { order_id: string; compartment_number: number };
+      return { ok: true, orderId: d.order_id, compartmentNumber: d.compartment_number };
     },
 
     async recentPendingCommands(stationId, windowMs) {

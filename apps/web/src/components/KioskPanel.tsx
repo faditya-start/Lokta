@@ -1,4 +1,4 @@
-import { encodeStationQr, STATION_QR_ROTATE_SEC } from '@lokta/shared';
+import { accessErrorCopy, encodeStationQr, STATION_QR_ROTATE_SEC } from '@lokta/shared';
 import { QRCodeSVG } from 'qrcode.react';
 import { copy } from '../copy';
 import type { NonceInfo } from '../device/types';
@@ -29,6 +29,15 @@ function Message({ message }: { message: KioskMessage }) {
       );
     case 'door_left_open':
       return <p className="text-lg font-bold text-amber-600">{copy.kiosk.doorLeftOpen(message.number)}</p>;
+    case 'rejected': {
+      const text = accessErrorCopy[message.code];
+      return (
+        <div>
+          <p className="text-lg font-bold text-red-600">{text.title}</p>
+          {text.hint && <p className="text-sm text-slate-600">{text.hint}</p>}
+        </div>
+      );
+    }
     case 'offline':
       return <p className="text-lg font-bold text-red-600">{copy.kiosk.offline}</p>;
   }

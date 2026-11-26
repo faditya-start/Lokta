@@ -49,3 +49,9 @@ it('shows a placeholder until the first nonce arrives', () => {
   expect(screen.getByText('Menyiapkan QR…')).toBeInTheDocument();
   expect(screen.queryByLabelText('QR stasiun')).not.toBeInTheDocument();
 });
+
+it('shows the overdue rejection with its hint', () => {
+  renderKiosk({ message: { kind: 'rejected', code: 'overdue_fee_unpaid' } });
+  expect(screen.getByText('Biaya penyimpanan tambahan belum dibayar')).toBeInTheDocument();
+  expect(screen.getByText('Bayar di aplikasi LOKTA untuk mendapatkan QR baru')).toBeInTheDocument();
+});

@@ -37,6 +37,25 @@ describe.skipIf(!reachable || !KEY)('Supabase device API (local stack)', () => {
     await expect(api.signIn('device-1@lokta.test', 'wrong-password')).rejects.toMatchObject({ code: 'invalid_credentials' });
   });
 
+  it('redeems a customer QR at the right station and refuses it elsewhere', async () => {
+    const customer = newClient();
+    await customer.auth.signInWithPassword({ email: 'customer@lokta.test', password: DEMO_PASSWORD });
+    const order = await customer.from('orders').select('id').eq('code', 'LKT000103').single();
+    expect(order.error).toBeNull();
+    const issued = await customer.rpc('issue_access_token', { p_order: order.data!.id });
+    expect(issued.error).toBeNull();
+    const token = (issued.data as { token: string }).token;
+
+    const elsewhere = createSupabaseDeviceApi(newClient());
+    await elsewhere.signIn('device-2@lokta.test', DEMO_PASSWORD);
+    await expect(elsewhere.redeemToken(token)).resolves.toEqual({ ok: false, code: 'wrong_station' });
+
+    const here = createSupabaseDeviceApi(newClient());
+    await here.signIn('device-1@lokta.test', DEMO_PASSWORD);
+    await expect(here.redeemToken(token)).resolves.toMatchObject({ ok: true, compartmentNumber: 1 });
+    await expect(here.redeemToken('lk_not-a-real-token')).resolves.toEqual({ ok: false, code: 'invalid_token' });
+  });
+
   it('receives an unlock command over realtime after a courier scans the kiosk QR', async () => {
     const device = createSupabaseDeviceApi(newClient());
     await device.signIn('device-1@lokta.test', DEMO_PASSWORD);

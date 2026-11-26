@@ -1,4 +1,4 @@
-import type { CompartmentSize } from '@lokta/shared';
+import type { AccessErrorCode, CompartmentSize } from '@lokta/shared';
 
 export type CompartmentRow = {
   id: string;
@@ -39,6 +39,11 @@ export class DeviceApiError extends Error {
   }
 }
 
+/** Outcome of the kiosk scanning a customer QR (Mode 2). */
+export type RedeemResult =
+  | { ok: true; orderId: string; compartmentNumber: number }
+  | { ok: false; code: AccessErrorCode };
+
 export type DeviceHandlers = {
   onCommand(command: UnlockCommand): void;
   onCompartment(row: CompartmentRow): void;
@@ -52,6 +57,8 @@ export interface DeviceApi {
   rotateNonce(): Promise<NonceInfo>;
   heartbeat(batteryPct: number, solarWatt: number): Promise<void>;
   report(compartmentId: string, event: SensorEvent): Promise<void>;
+  /** Exchange a customer QR token for an unlock; refusals come back as `{ ok: false, code }`. */
+  redeemToken(token: string): Promise<RedeemResult>;
   /** Pending commands created within the last `windowMs`, oldest first. */
   recentPendingCommands(stationId: string, windowMs: number): Promise<UnlockCommand[]>;
   subscribe(stationId: string, handlers: DeviceHandlers): () => void;

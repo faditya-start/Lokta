@@ -1,3 +1,4 @@
+import type { AccessErrorCode } from '@lokta/shared';
 import type { CompartmentRow, SensorEvent, UnlockCommand, UnlockPurpose } from '../device/types';
 
 export const DOOR_ANIMATION_MS = 600;
@@ -6,6 +7,8 @@ export const AUTO_CLOSE_MS = 3500;
 export const DOOR_LEFT_OPEN_MS = 60_000;
 export const LOG_LIMIT = 200;
 export const PENDING_COMMAND_WINDOW_MS = 60_000;
+/** How long the kiosk shows why a customer QR was refused. */
+export const REJECTED_MESSAGE_MS = 5000;
 
 export type DoorPhase = 'locked' | 'opening' | 'open';
 
@@ -19,6 +22,7 @@ export type KioskMessage =
   | { kind: 'idle' }
   | { kind: 'open'; number: number; purpose: UnlockPurpose }
   | { kind: 'door_left_open'; number: number }
+  | { kind: 'rejected'; code: AccessErrorCode }
   | { kind: 'offline' };
 
 export type LogEntry = { at: number; level: 'info' | 'warn' | 'error'; text: string };
@@ -30,6 +34,8 @@ export type LockerState = {
   online: boolean;
   autoMode: boolean;
   kiosk: KioskMessage;
+  /** Last refused customer QR, shown on the kiosk for REJECTED_MESSAGE_MS. */
+  rejected: { code: AccessErrorCode; at: number } | null;
   log: LogEntry[];
 };
 
@@ -43,6 +49,7 @@ export type LockerEvent =
   | { type: 'connection'; online: boolean; now: number }
   | { type: 'set_auto'; on: boolean; now: number }
   | { type: 'tick'; now: number }
+  | { type: 'redeem_rejected'; code: AccessErrorCode; now: number }
   | { type: 'report_failed'; compartmentId: string; event: SensorEvent; message: string; now: number };
 
 /** A LockerEvent without its timestamp — what UI code dispatches. */
@@ -59,6 +66,7 @@ export const initialLockerState: LockerState = {
   online: false,
   autoMode: false,
   kiosk: { kind: 'idle' },
+  rejected: null,
   log: [],
 };
 
@@ -81,6 +89,7 @@ export function kioskMessage(state: LockerState, now: number): KioskMessage {
     .filter((c) => c.phase === 'open' && c.openedAt !== null);
   const stale = open.find((c) => now - (c.openedAt as number) > DOOR_LEFT_OPEN_MS);
   if (stale) return { kind: 'door_left_open', number: stale.number };
+  if (state.rejected && now - state.rejected.at < REJECTED_MESSAGE_MS) return { kind: 'rejected', code: state.rejected.code };
   const latest = open.reduce<CompartmentView | null>(
     (a, c) => (a === null || (c.openedAt as number) > (a.openedAt as number) ? c : a),
     null,
@@ -191,6 +200,12 @@ function step(state: LockerState, event: LockerEvent): { state: LockerState; eff
 
     case 'tick':
       return { state, effects: [] };
+
+    case 'redeem_rejected':
+      return {
+        state: log({ ...state, rejected: { code: event.code, at: now } }, now, 'warn', `QR pelanggan ditolak: ${event.code}`),
+        effects: [],
+      };
 
     case 'report_failed': {
       const c = state.compartments[event.compartmentId];
