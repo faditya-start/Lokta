@@ -1,0 +1,36 @@
+export const copy = {
+  appTitle: 'LOKTA Locker Simulator',
+  login: {
+    title: 'Masuk sebagai loker',
+    email: 'Email perangkat',
+    password: 'Password',
+    submit: 'Masuk',
+    notDevice: 'Akun ini bukan akun loker',
+    failed: 'Email atau password salah',
+    error: 'Gagal terhubung ke server',
+  },
+  otherTab: 'Stasiun ini sudah dibuka di tab lain',
+  kiosk: {
+    idle: 'Silakan scan QR dengan aplikasi LOKTA',
+    manualCode: 'Kode manual',
+    preparing: 'Menyiapkan QR…',
+    open: (n: number) => `Loker #${n} terbuka`,
+    hint: {
+      dropoff: 'Masukkan paket lalu tutup pintu',
+      pickup: 'Ambil paket Anda lalu tutup pintu',
+      admin: 'Dibuka oleh operator',
+    },
+    doorLeftOpen: (n: number) => `Pintu loker #${n} belum ditutup`,
+    offline: 'Loker offline — menyambung ulang…',
+  },
+  controls: {
+    parcelIn: 'Masukkan paket',
+    parcelOut: 'Ambil paket',
+    close: 'Tutup pintu',
+    auto: 'Mode otomatis',
+    logout: 'Keluar',
+    online: 'Online',
+    offline: 'Offline',
+  },
+  log: { title: 'Log perangkat' },
+} as const;
