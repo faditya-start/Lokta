@@ -543,7 +543,7 @@ isOneToOne: true
 { Args: { "p_code": string,"p_order"?: string,"p_station": string }; Returns: Json
                            },
 "set_pin":
-{ Args: { "p_pin": string }; Returns: undefined
+{ Args: { "p_old_pin"?: string,"p_pin": string }; Returns: undefined
                            },
 "station_availability":
 { Args: { "p_size": Database["public"]['Enums']["compartment_size"] }; Returns: {

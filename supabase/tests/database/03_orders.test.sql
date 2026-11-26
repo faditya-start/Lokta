@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(19);
+select plan(24);
 
 create temp table ids (name text primary key, id uuid) on commit drop;
 grant select, insert on ids to authenticated;
@@ -75,6 +75,28 @@ select tests.clear_auth();
 select is(public.expire_reservations(), 1, 'cron job expires the stale reservation');
 select is((select status from public.orders where id = (select id from ids where name = 'order2')),
           'expired'::public.order_status, 'order marked expired');
+
+-- PIN change requires the current PIN
+select tests.authenticate_as((select id from ids where name = 'a'));
+select throws_ok($$ select public.set_pin('000000') $$, 'P0001', 'invalid_pin', 'changing PIN without old PIN rejected');
+select lives_ok($$ select public.set_pin('654321', '123456') $$, 'changing PIN with old PIN works');
+
+-- promo quota cannot be over-redeemed
+select tests.clear_auth();
+insert into public.promos (code, kind, value, quota) values ('ONCE', 'fixed', 1000, 1);
+insert into public.compartments (station_id, number, size) values
+  ('00000000-0000-4000-8000-00000000000b', 2, 'S'), ('00000000-0000-4000-8000-00000000000b', 3, 'S');
+select tests.authenticate_as((select id from ids where name = 'a'));
+insert into ids select 'promo_a', (public.create_order('00000000-0000-4000-8000-00000000000b', 'S', 'RESI-5', null, 'ONCE')).id;
+select tests.authenticate_as((select id from ids where name = 'b'));
+insert into ids select 'promo_b', (public.create_order('00000000-0000-4000-8000-00000000000b', 'S', 'RESI-6', null, 'ONCE')).id;
+select tests.authenticate_as((select id from ids where name = 'a'));
+select lives_ok(format('select public.pay_order(%L, %L)', (select id from ids where name = 'promo_a'), 'dana'), 'first promo redemption paid');
+select tests.authenticate_as((select id from ids where name = 'b'));
+select throws_ok(format('select public.pay_order(%L, %L)', (select id from ids where name = 'promo_b'), 'dana'),
+                 'P0001', 'promo_exhausted', 'second redemption rejected when quota is used up');
+select tests.clear_auth();
+select is((select quota from public.promos where code = 'ONCE'), 0, 'quota never goes negative');
 
 select * from finish();
 rollback;

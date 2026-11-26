@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(24);
+select plan(27);
 
 create temp table ids (name text primary key, id uuid) on commit drop;
 create temp table vals (name text primary key, v text) on commit drop;
@@ -120,6 +120,30 @@ select tests.authenticate_as((select id from ids where name = 'a'));
 select is(public.request_unlock('00000000-0000-4000-8000-0000000000f1', (select v from vals where name = 'n2'),
                                 (select id from public.orders where code = 'LKT100003')) ->> 'status',
           'unlocking', 'overdue order can still be picked up');
+
+-- QR state never initialised / rotated only once must not accept arbitrary codes
+select tests.clear_auth();
+insert into public.stations (id, name, type, lat, lng, is_online)
+values ('00000000-0000-4000-8000-0000000000f3', 'Fresh Station', 'office', -6.2, 106.8, true);
+insert into ids values ('dev_z', tests.create_user('unl-devz@test.local', 'device', '00000000-0000-4000-8000-0000000000f3'));
+select tests.authenticate_as((select id from ids where name = 'k'));
+select throws_ok($$ select public.request_unlock('00000000-0000-4000-8000-0000000000f3', 'TOTALLY-WRONG') $$,
+                 'P0001', 'qr_expired', 'never-rotated station rejects any code');
+select tests.authenticate_as((select id from ids where name = 'dev_z'));
+select public.device_rotate_nonce();
+select tests.authenticate_as((select id from ids where name = 'k'));
+select throws_ok($$ select public.request_unlock('00000000-0000-4000-8000-0000000000f3', 'WRONG2') $$,
+                 'P0001', 'qr_expired', 'once-rotated station rejects a wrong code');
+
+-- a second courier cannot take an order already claimed by another courier
+select tests.clear_auth();
+insert into ids values ('k2', tests.create_user('unl-k2@test.local', 'courier'));
+insert into public.orders (code, customer_id, courier_id, station_id, compartment_id, size, status, paid_at)
+values ('LKT100004', (select id from ids where name = 'a'), (select id from ids where name = 'k'),
+        '00000000-0000-4000-8000-0000000000f2', '00000000-0000-4000-8000-0000000000c9', 'M', 'awaiting_dropoff', now());
+select tests.authenticate_as((select id from ids where name = 'k2'));
+select throws_ok(format('select public.request_unlock(%L, %L)', '00000000-0000-4000-8000-0000000000f2', (select v from vals where name = 'ny')),
+                 'P0001', 'no_eligible_order', 'courier cannot unlock an order claimed by another courier');
 
 -- admin
 select tests.authenticate_as((select id from ids where name = 'admin'));

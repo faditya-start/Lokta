@@ -22,6 +22,8 @@ Semua akun memakai password `lokta-demo-123`.
 
 Promo: `LOKTA20` (diskon 20%).
 
+> Catatan klien: `profiles` dan `stations` punya kolom rahasia (`pin_hash`, nonce QR) yang tidak di-grant, jadi `select("*")` akan gagal `42501` — selalu sebutkan kolom secara eksplisit. Mengubah PIN yang sudah ada wajib menyertakan PIN lama: `set_pin(p_pin, p_old_pin)`.
+
 ## Alur RPC
 
 | Peran | RPC |
