@@ -1,9 +1,13 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { copy } from '../copy';
+import { AccountsPage } from './pages/AccountsPage';
 import { AnomaliesPage } from './pages/AnomaliesPage';
+import { AuditPage } from './pages/AuditPage';
 import { OverviewPage } from './pages/OverviewPage';
 import { StationDetailPage } from './pages/StationDetailPage';
+import { StationFormPage } from './pages/StationFormPage';
 import { StationsPage } from './pages/StationsPage';
 import type { AdminApi } from './types';
 import { useAdminRealtime } from './useAdminRealtime';
@@ -14,6 +18,7 @@ export type AdminView =
   | { page: 'overview' }
   | { page: 'stations' }
   | { page: 'station'; stationId: string }
+  | { page: 'stationForm'; stationId: string | null }
   | { page: 'anomalies' }
   | { page: 'accounts' }
   | { page: 'audit' };
@@ -35,7 +40,7 @@ export function AdminApp({ api, onLogout }: Props) {
 function Shell({ api, onLogout }: Props) {
   useAdminRealtime(api);
   const [view, setView] = useState<AdminView>({ page: 'overview' });
-  const current = view.page === 'station' ? 'stations' : view.page;
+  const current = view.page === 'station' || view.page === 'stationForm' ? 'stations' : view.page;
 
   return (
     <div className="min-h-screen bg-card md:flex">
@@ -57,12 +62,48 @@ function Shell({ api, onLogout }: Props) {
       </nav>
       <main className="flex-1 p-4 md:p-8">
         {view.page === 'overview' && <OverviewPage api={api} />}
-        {view.page === 'stations' && <StationsPage api={api} onOpen={(stationId) => setView({ page: 'station', stationId })} />}
+        {view.page === 'stations' && (
+          <StationsPage
+            api={api}
+            onOpen={(stationId) => setView({ page: 'station', stationId })}
+            actions={
+              <button onClick={() => setView({ page: 'stationForm', stationId: null })}
+                      className="rounded-full bg-navy px-4 py-2 text-sm font-semibold text-white">
+                {copy.admin.stationForm.add}
+              </button>
+            }
+          />
+        )}
         {view.page === 'station' && (
-          <StationDetailPage api={api} stationId={view.stationId} onBack={() => setView({ page: 'stations' })} />
+          <StationDetailPage
+            api={api}
+            stationId={view.stationId}
+            onBack={() => setView({ page: 'stations' })}
+            onEdit={() => setView({ page: 'stationForm', stationId: view.stationId })}
+          />
+        )}
+        {view.page === 'stationForm' && (
+          <StationFormRoute
+            api={api}
+            stationId={view.stationId}
+            onDone={(id) => setView(view.stationId ? { page: 'station', stationId: id } : { page: 'stations' })}
+            onCancel={() => setView(view.stationId ? { page: 'station', stationId: view.stationId } : { page: 'stations' })}
+          />
         )}
         {view.page === 'anomalies' && <AnomaliesPage api={api} />}
+        {view.page === 'accounts' && <AccountsPage api={api} />}
+        {view.page === 'audit' && <AuditPage api={api} />}
       </main>
     </div>
   );
+}
+
+type FormRouteProps = { api: AdminApi; stationId: string | null; onDone: (id: string) => void; onCancel: () => void };
+
+/** Waits for the station being edited before showing its form. */
+function StationFormRoute({ api, stationId, onDone, onCancel }: FormRouteProps) {
+  const stations = useQuery({ queryKey: ['admin', 'stations'], queryFn: () => api.stations(), enabled: stationId !== null });
+  if (stationId && !stations.data) return <p className="text-slate-500">{copy.admin.loading}</p>;
+  const station = stationId ? (stations.data?.find((s) => s.id === stationId) ?? null) : null;
+  return <StationFormPage api={api} station={station} onDone={onDone} onCancel={onCancel} />;
 }

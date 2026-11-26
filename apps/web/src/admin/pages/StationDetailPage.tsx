@@ -2,22 +2,24 @@ import { ORDER_STATUS_LABEL, storedFor, type AdminCompartment } from '@lokta/sha
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { copy } from '../../copy';
+import { AddCompartmentsDialog } from '../components/AddCompartmentsDialog';
 import { CompartmentGrid } from '../components/CompartmentGrid';
 import { ReasonDialog } from '../components/ReasonDialog';
 import { UnlockDialog } from '../components/UnlockDialog';
 import { adminError, celsius, dateTime } from '../format';
 import type { AdminApi } from '../types';
 
-type Props = { api: AdminApi; stationId: string; onBack: () => void; actions?: ReactNode };
-type Dialog = { kind: 'unlock' } | { kind: 'maintenance'; on: boolean } | null;
+type Props = { api: AdminApi; stationId: string; onBack: () => void; onEdit: () => void };
+type Dialog = { kind: 'unlock' } | { kind: 'maintenance'; on: boolean } | { kind: 'add' } | null;
 
-export function StationDetailPage({ api, stationId, onBack, actions }: Props) {
+export function StationDetailPage({ api, stationId, onBack, onEdit }: Props) {
   const t = copy.admin.detail;
   const queryClient = useQueryClient();
   const stations = useQuery({ queryKey: ['admin', 'stations'], queryFn: () => api.stations() });
   const compartments = useQuery({ queryKey: ['admin', 'compartments', stationId], queryFn: () => api.stationCompartments(stationId) });
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const station = stations.data?.find((s) => s.id === stationId);
   const selected = compartments.data?.find((c) => c.id === selectedId) ?? null;
@@ -34,8 +36,16 @@ export function StationDetailPage({ api, stationId, onBack, actions }: Props) {
       <button onClick={onBack} className="text-sm font-semibold text-navy">← {t.back}</button>
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-navy">{station?.name ?? '…'}</h1>
-        {actions}
+        <div className="flex gap-2">
+          <button onClick={onEdit} className="rounded-full border border-navy px-4 py-2 text-sm font-semibold text-navy">
+            {copy.admin.stationForm.edit}
+          </button>
+          <button onClick={() => setDialog({ kind: 'add' })} className="rounded-full bg-navy px-4 py-2 text-sm font-semibold text-white">
+            {copy.admin.compartmentsForm.add}
+          </button>
+        </div>
       </div>
+      {notice && <p role="status" className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800">{notice}</p>}
       {compartments.error && <p role="alert" className="text-red-600">{adminError(compartments.error)}</p>}
       <div className="grid gap-4 lg:grid-cols-[1fr_22rem]">
         <div className="rounded-2xl bg-white p-4 shadow-sm">
@@ -60,6 +70,17 @@ export function StationDetailPage({ api, stationId, onBack, actions }: Props) {
           onConfirm={async (reason) => {
             await api.unlock(selected.id, reason);
             await done();
+          }}
+        />
+      )}
+      {dialog?.kind === 'add' && (
+        <AddCompartmentsDialog
+          api={api}
+          stationId={stationId}
+          onCancel={() => setDialog(null)}
+          onAdded={(message) => {
+            setNotice(message);
+            void done();
           }}
         />
       )}
