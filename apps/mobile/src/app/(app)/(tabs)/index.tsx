@@ -69,6 +69,12 @@ export default function Home() {
           </Pressable>
         </>
       )}
+      {stations.isSuccess && !bestStation && (
+        <>
+          <SectionTitle>{t('home.recommended')}</SectionTitle>
+          <Text style={styles.muted}>{t('home.no_recommendation')}</Text>
+        </>
+      )}
 
       <Button title={t('home.send')} onPress={() => router.push('/maps')} />
     </Screen>

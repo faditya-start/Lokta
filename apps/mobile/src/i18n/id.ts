@@ -11,6 +11,7 @@ export const id = {
   'home.active_parcels': 'Paket aktif',
   'home.no_active': 'Belum ada paket aktif',
   'home.recommended': 'Rekomendasi loker',
+  'home.no_recommendation': 'Belum ada loker online di sekitar Anda',
   'home.send': 'Kirim Paket',
   'home.show_qr': 'Tampilkan QR',
   'home.locker_at': 'Loker #{number} · {station}',

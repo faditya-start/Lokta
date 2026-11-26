@@ -42,7 +42,15 @@ export default function Login() {
       </View>
       <Text accessibilityRole="header" style={styles.title}>{t('auth.login_title')}</Text>
       <TextField label={t('auth.email')} value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
-      <TextField label={t('auth.password')} value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />
+      <TextField
+        label={t('auth.password')}
+        value={password}
+        onChangeText={setPassword}
+        secureTextEntry
+        autoComplete="password"
+        returnKeyType="go"
+        onSubmitEditing={() => void submit()}
+      />
       <ErrorText message={error} />
       <Button title={t('auth.login')} onPress={submit} busy={busy} />
       <Pressable accessibilityRole="link" onPress={() => router.push('/register')}>
