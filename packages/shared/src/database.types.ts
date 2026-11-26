@@ -349,6 +349,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"station_tickets": {
+                  Row: {
+                    "created_at": string,"expires_at": string,"id": string,"station_id": string,"ticket_hash": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"expires_at": string,"id"?: string,"station_id": string,"ticket_hash": string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"expires_at"?: string,"id"?: string,"station_id"?: string,"ticket_hash"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "station_tickets_station_id_fkey"
+      columns: ["station_id"]
+isOneToOne: false
+      referencedRelation: "stations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "station_tickets_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"stations": {
                   Row: {
                     "address": string | null,"battery_pct": number | null,"created_at": string,"current_nonce": string | null,"current_short_code": string | null,"id": string,"is_online": boolean,"last_heartbeat_at": string | null,"lat": number,"lng": number,"name": string,"nonce_expires_at": string | null,"prev_nonce": string | null,"prev_nonce_expires_at": string | null,"prev_short_code": string | null,"solar_watt": number | null,"type": string
@@ -656,7 +682,7 @@ isOneToOne: true
 { Args: { "p_promo"?: string,"p_size": Database["public"]['Enums']["compartment_size"] }; Returns: Json
                            },
 "request_unlock":
-{ Args: { "p_code": string,"p_order"?: string,"p_station": string }; Returns: Json
+{ Args: { "p_code": string,"p_order"?: string,"p_station": string,"p_ticket"?: string }; Returns: Json
                            },
 "set_pin":
 { Args: { "p_pin": string,"p_pin_ticket"?: string }; Returns: undefined
