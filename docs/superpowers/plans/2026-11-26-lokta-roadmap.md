@@ -8,15 +8,15 @@ PRD mencakup beberapa subsistem yang bisa diuji sendiri-sendiri, jadi implementa
 |---|---|---|---|---|---|
 | 1 | [Fondasi: monorepo, shared, database & RPC](2026-11-26-lokta-01-foundation.md) | Seluruh siklus order (pesan → bayar → drop → ambil) berjalan & teruji di database lewat pgTAP | — | §9, §10, §11, §12 keamanan, §14 | 1 minggu (M0) |
 | 2 | [Web Locker Simulator](2026-11-26-lokta-02-web-simulator.md) | Simulator kiosk (QR rotasi, kompartemen, lock/servo, ultrasonic, log) terhubung ke Supabase; unlock bisa dipicu dari SQL/console | 1 | §8.1 | 1 minggu |
-| 3 | Mobile app — Customer + Scan | Login, Home, Maps + Advisor, Check Lockers, Send Package, Payment, Orders, QR, **Scan kamera → simulator terbuka**, push notification | 1, 2 | §6.1–6.3, §7.1–7.5, §7.8 | 2,5 minggu (M1+M2) |
+| 3 | Mobile app — Customer + Scan | Login, Home, Maps + Advisor, Check Lockers, Send Package, Payment, Orders, **QR akses Mode 2 (dipindai webcam simulator)** + Scan kamera Mode 1 sebagai cadangan, **blokir & bayar biaya overdue lalu QR baru**, push notification. Backend: `issue_access_token`/`device_redeem_token`, `access_version`, `pay_overdue`, `cancel_order`, lockout PIN, `request_unlock` menolak order overdue | 1, 2 | §6.1–6.3a, §7.1–7.5, §7.8 | 3 minggu (M1+M2) |
 | 4 | Kurir & Admin | Mode kurir (tugas, drop-off multi paket), admin mobile ringkas + web dashboard, anomali, remote unlock | 1–3 | §6.4, §7.6, §7.7, §8.3 | 1,5 minggu (M3) |
-| 5 | Polish & demo | Live tracking, Mock E-commerce, Mode 2 (webcam), sensor suhu/energi, analitik CO₂, skrip demo | 1–4 | §7.4 TRK-3/6, §8.2, SIM-7..10, ADM-7 | 1 minggu (M4) |
+| 5 | Polish & demo | Live tracking, Mock E-commerce, sensor suhu/energi, analitik CO₂, skrip demo | 1–4 | §7.4 TRK-3/6, §8.2, SIM-7..9, ADM-7 | 1 minggu (M4) |
 
 ## Asumsi yang dipakai (jawaban default untuk PRD §18)
 
 Bisa diubah kapan saja; nilai-nilai ini hanya ada di satu tempat (`pricing_config` / `advisor_config` / konstanta shared).
 
-1. **Mode scan:** Mode 1 (HP memindai kiosk) = P0. Mode 2 (webcam) masuk Plan 5.
+1. **Mode scan (diputuskan user 26 Nov 2026):** customer memakai Mode 2 (QR di HP dipindai kiosk) sebagai alur utama; kurir memakai Mode 1 (kamera app memindai QR kiosk). Paket overdue: semua QR lama diblokir sampai biaya tambahan dibayar, lalu QR baru diterbitkan (PRD §6.3a). Keduanya masuk Plan 3.
 2. **Tarif:** Small Rp5.000, Medium Rp8.000, Large Rp12.000; biaya layanan Rp2.000; simpan gratis 24 jam; denda overdue Rp2.000 per 12 jam berikutnya.
 3. **Admin:** web dashboard lengkap + mode admin ringkas di mobile (monitor, remote unlock, resolve anomali).
 4. **Tenggat:** belum diketahui → urutan plan di atas sudah memprioritaskan demo inti (Plan 1–3).
