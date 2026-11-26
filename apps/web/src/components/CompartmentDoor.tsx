@@ -28,11 +28,12 @@ export function CompartmentDoor({ compartment: c, onParcel, onClose }: Props) {
     >
       {/* compartment interior */}
       <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-1.5">
+        {/* parcel sits at the bottom, out of the buttons' way, so toggling it never shifts them */}
         {c.has_parcel && (
-          <div aria-hidden className="h-8 w-10 rounded-sm bg-amber-700 shadow-inner ring-2 ring-amber-900/60" />
+          <div aria-hidden className="absolute bottom-1.5 left-1/2 h-6 w-9 -translate-x-1/2 rounded-sm bg-amber-700 shadow-inner ring-2 ring-amber-900/60" />
         )}
         {open && (
-          <div className="flex flex-col gap-1">
+          <div className="relative z-10 flex flex-col gap-1">
             <button
               aria-label={`${c.has_parcel ? copy.controls.parcelOut : copy.controls.parcelIn} loker #${c.number}`}
               onClick={() => onParcel(c.id, !c.has_parcel)}

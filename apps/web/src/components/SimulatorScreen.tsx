@@ -1,5 +1,6 @@
 import { copy } from '../copy';
 import type { CompartmentRow, DeviceApi, StationInfo } from '../device/types';
+import { useHeartbeat } from '../simulator/useHeartbeat';
 import { useLockerDevice } from '../simulator/useLockerDevice';
 import { useNonceRotation } from '../simulator/useNonceRotation';
 import { EventLog } from './EventLog';
@@ -14,8 +15,9 @@ type Props = {
 };
 
 export function SimulatorScreen({ api, station, compartments, onLogout }: Props) {
-  const { state, dispatch } = useLockerDevice(api, { station, compartments });
   const rotation = useNonceRotation(api);
+  const heartbeat = useHeartbeat(api);
+  const { state, dispatch } = useLockerDevice(api, { station, compartments }, { healthy: heartbeat.ok && !rotation.failing });
 
   return (
     <main className="min-h-screen bg-card px-4 py-4 md:px-6">

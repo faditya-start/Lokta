@@ -82,3 +82,38 @@ it('cleans up the subscription and timers on unmount', async () => {
   await act(() => vi.advanceTimersByTimeAsync(5000));
   expect(reports(fake)).toEqual([]);
 });
+
+it('replays pending commands issued while not subscribed, once', async () => {
+  const fake = new FakeDeviceApi();
+  fake.pending = [command('kA', 'c13')];
+  const { result } = renderHook(() => useLockerDevice(fake, { station, compartments: seedRows() }));
+  act(() => fake.emitStatus('SUBSCRIBED'));
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(result.current.state.compartments.c13!.phase).toBe('opening');
+
+  // the same command arriving over realtime (or a second SUBSCRIBED) must not be applied twice
+  act(() => fake.emitCommand(command('kA', 'c13')));
+  act(() => fake.emitStatus('SUBSCRIBED'));
+  await act(() => vi.advanceTimersByTimeAsync(600));
+  expect(reports(fake)).toEqual([['c13', 'door_open']]);
+});
+
+it('asks only for commands from the last 60 s', async () => {
+  const fake = new FakeDeviceApi();
+  renderHook(() => useLockerDevice(fake, { station, compartments: seedRows() }));
+  act(() => fake.emitStatus('SUBSCRIBED'));
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(fake.calls).toContainEqual({ method: 'recentPendingCommands', args: [station.id, 60_000] });
+});
+
+it('stays offline while the link is unhealthy even when subscribed', () => {
+  const fake = new FakeDeviceApi();
+  const { result, rerender } = renderHook(
+    ({ healthy }) => useLockerDevice(fake, { station, compartments: seedRows() }, { healthy }),
+    { initialProps: { healthy: false } },
+  );
+  act(() => fake.emitStatus('SUBSCRIBED'));
+  expect(result.current.state.online).toBe(false);
+  rerender({ healthy: true });
+  expect(result.current.state.online).toBe(true);
+});

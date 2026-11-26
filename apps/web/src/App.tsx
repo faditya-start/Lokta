@@ -26,8 +26,15 @@ function messageFor(error: unknown): string {
   return copy.login.error;
 }
 
+let defaultApi: DeviceApi | null = null;
+/** One Supabase client per page: StrictMode renders twice and would otherwise create two auth clients. */
+function getDefaultApi(): DeviceApi {
+  defaultApi ??= createSupabaseDeviceApi(createLoktaClient());
+  return defaultApi;
+}
+
 export default function App({ api: injected, openChannel }: Props) {
-  const api = useMemo(() => injected ?? createSupabaseDeviceApi(createLoktaClient()), [injected]);
+  const api = useMemo(() => injected ?? getDefaultApi(), [injected]);
   const [view, setView] = useState<View>({ kind: 'signed_out', error: null });
   const releaseTab = useRef<() => void>(() => {});
 

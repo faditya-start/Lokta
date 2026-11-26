@@ -8,10 +8,14 @@ function rows(extraFirst: Partial<CompartmentRow> = {}): CompartmentRow[] {
   return [{ ...base('c1', 1, 'S'), ...extraFirst }, base('c2', 2, 'M'), base('c3', 3, 'L')];
 }
 
-const loaded = (extra: Partial<CompartmentRow> = {}): LockerState =>
+const loadedOffline = (extra: Partial<CompartmentRow> = {}): LockerState =>
   reduce(initialLockerState, {
     type: 'loaded', station: { id: 'st', name: 'MRT Fatmawati' }, compartments: rows(extra), now: 0,
   }).state;
+
+/** Loaded and connected — the normal running state. */
+const loaded = (extra: Partial<CompartmentRow> = {}): LockerState =>
+  reduce(loadedOffline(extra), { type: 'connection', online: true, now: 0 }).state;
 
 const cmd = (purpose: UnlockPurpose = 'pickup', compartment_id = 'c2'): UnlockCommand => ({
   id: 'cmd1', compartment_id, purpose, status: 'pending', created_at: '',
@@ -97,7 +101,15 @@ it('restores an open door from the database on load', () => {
   const s = loaded({ door_state: 'open' });
   expect(s.compartments.c1!.phase).toBe('open');
   expect(s.order).toEqual(['c1', 'c2', 'c3']);
-  expect(s.online).toBe(true);
+});
+
+it('starts offline until the link reports healthy, without a disconnect log', () => {
+  const s = loadedOffline();
+  expect(s.online).toBe(false);
+  expect(s.kiosk).toEqual({ kind: 'offline' });
+  const still = reduce(s, { type: 'connection', online: false, now: 1 }).state;
+  expect(still.log.some((e) => e.text === 'Koneksi terputus')).toBe(false);
+  expect(reduce(s, { type: 'connection', online: true, now: 1 }).state.kiosk).toEqual({ kind: 'idle' });
 });
 
 it('ignores unknown compartments and caps the log', () => {

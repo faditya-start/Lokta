@@ -100,7 +100,8 @@ function step(state: LockerState, event: LockerEvent): { state: LockerState; eff
         compartments[row.id] = { ...row, phase: open ? 'open' : 'locked', openedAt: open ? now : null, purpose: null };
       }
       const next: LockerState = {
-        ...state, station: event.station, compartments, order: sorted.map((r) => r.id), online: true,
+        // stays offline until the link reports healthy (realtime subscribed, heartbeat ok)
+        ...state, station: event.station, compartments, order: sorted.map((r) => r.id), online: false,
       };
       return { state: log(next, now, 'info', `Terhubung sebagai ${event.station.name} (${sorted.length} kompartemen)`), effects: [] };
     }
