@@ -2,14 +2,15 @@
 
 **Spec:** [`prd.md`](../../../prd.md)
 
-PRD mencakup beberapa subsistem yang bisa diuji sendiri-sendiri, jadi implementasinya dipecah menjadi 5 plan. Setiap plan menghasilkan software yang berjalan dan teruji. Plan berikutnya ditulis detail setelah plan sebelumnya selesai, agar memakai nama dan tipe yang benar-benar sudah ada.
+PRD mencakup beberapa subsistem yang bisa diuji sendiri-sendiri, jadi implementasinya dipecah menjadi 6 plan (Plan 3 dipecah menjadi 3a backend+simulator dan 3b app mobile). Setiap plan menghasilkan software yang berjalan dan teruji. Plan berikutnya ditulis detail setelah plan sebelumnya selesai, agar memakai nama dan tipe yang benar-benar sudah ada.
 
 | # | Plan | Hasil yang bisa didemokan | Bergantung pada | PRD | Estimasi |
 |---|---|---|---|---|---|
 | 1 | [Fondasi: monorepo, shared, database & RPC](2026-11-26-lokta-01-foundation.md) | Seluruh siklus order (pesan → bayar → drop → ambil) berjalan & teruji di database lewat pgTAP | — | §9, §10, §11, §12 keamanan, §14 | 1 minggu (M0) |
 | 2 | [Web Locker Simulator](2026-11-26-lokta-02-web-simulator.md) | Simulator kiosk (QR rotasi, kompartemen, lock/servo, ultrasonic, log) terhubung ke Supabase; unlock bisa dipicu dari SQL/console | 1 | §8.1 | 1 minggu |
-| 3 | Mobile app — Customer + Scan | Login, Home, Maps + Advisor, Check Lockers, Send Package, Payment, Orders, **QR akses Mode 2 (dipindai webcam simulator)** + Scan kamera Mode 1 sebagai cadangan, **blokir & bayar biaya overdue lalu QR baru**, push notification. Backend: `issue_access_token`/`device_redeem_token`, `access_version`, `pay_overdue`, `cancel_order`, lockout PIN, `request_unlock` menolak order overdue | 1, 2 | §6.1–6.3a, §7.1–7.5, §7.8 | 3 minggu (M1+M2) |
-| 4 | Kurir & Admin | Mode kurir (tugas, drop-off multi paket), admin mobile ringkas + web dashboard, anomali, remote unlock | 1–3 | §6.4, §7.6, §7.7, §8.3 | 1,5 minggu (M3) |
+| 3a | [Akses Mode 2, blokir overdue & kunci PIN](2026-11-27-lokta-03a-access-overdue.md) | Backend: token QR customer (terbit/tukar, terikat stasiun & versi), jendela akses langsung, `pay_overdue` → QR lama mati, `cancel_order`, `verify_pin` + tiket (kunci 5×/15 menit). Simulator: pemindai webcam + input manual, pesan penolakan di kiosk | 1, 2 | §6.3, §6.3a, AUTH-5, SIM-10 | 1 minggu |
+| 3b | Mobile app — Customer + Scan | Expo: login, Home, Maps + Advisor, Check Lockers, Send Package, Payment (PIN tiket), Orders, **QR akses Mode 2** (+ share), Scan kamera Mode 1 cadangan, layar bayar overdue → QR baru, push notification | 1, 2, 3a | §6.1–6.3a, §7.1–7.5, §7.8 | 2 minggu |
+| 4 | Kurir & Admin | Mode kurir (tugas, drop-off multi paket), admin mobile ringkas + web dashboard, anomali, remote unlock | 1–3b | §6.4, §7.6, §7.7, §8.3 | 1,5 minggu (M3) |
 | 5 | Polish & demo | Live tracking, Mock E-commerce, sensor suhu/energi, analitik CO₂, skrip demo | 1–4 | §7.4 TRK-3/6, §8.2, SIM-7..9, ADM-7 | 1 minggu (M4) |
 
 ## Asumsi yang dipakai (jawaban default untuk PRD §18)
