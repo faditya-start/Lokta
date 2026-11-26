@@ -22,7 +22,7 @@ it('signs in a device and shows its station', async () => {
   const api = new FakeDeviceApi();
   render(<App api={api} openChannel={makeBus().open} />);
   await signIn();
-  expect(await screen.findByText('MRT Fatmawati')).toBeInTheDocument();
+  expect(await screen.findByRole('heading', { name: 'MRT Fatmawati' })).toBeInTheDocument();
   expect(api.calls.map((c) => c.method).slice(0, 2)).toEqual(['signIn', 'loadStation']);
 });
 
