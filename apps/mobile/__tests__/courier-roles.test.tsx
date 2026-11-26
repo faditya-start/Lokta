@@ -44,7 +44,7 @@ it('remembers the role on this device, and forgets it on logout', async () => {
   withRole('courier');
   await renderRouter('./src/app', { initialUrl: '/' });
   expect(await screen.findByLabelText('Tugas')).toBeTruthy();
-  expect(globalThis.localStorage.getItem('lokta.lastRole')).toBe('courier');
+  expect(JSON.parse(globalThis.localStorage.getItem('lokta.lastRole')!)).toEqual({ userId: 'ac000000-0000-4000-8000-000000000001', role: 'courier' });
   await fireEvent.press(screen.getByLabelText('Profil'));
   await fireEvent.press(await screen.findByRole('button', { name: 'Keluar' }));
   expect(await screen.findByRole('button', { name: 'Masuk' })).toBeTruthy();
@@ -52,10 +52,20 @@ it('remembers the role on this device, and forgets it on logout', async () => {
 });
 
 it('offline cold start routes by the last role seen on this device', async () => {
-  rememberRole('courier');
+  rememberRole('ac000000-0000-4000-8000-000000000001', 'courier');
   const api = new FakeLoktaApi();
   api.online = false;
   setApi(api);
   await renderRouter('./src/app', { initialUrl: '/' });
   expect(await screen.findByLabelText('Tugas')).toBeTruthy();
+});
+
+it('the remembered role belongs to one user only', async () => {
+  rememberRole('another-user', 'courier');
+  const api = new FakeLoktaApi();
+  api.online = false;
+  setApi(api);
+  await renderRouter('./src/app', { initialUrl: '/' });
+  expect(await screen.findByLabelText('Beranda')).toBeTruthy();
+  expect(screen.queryByLabelText('Tugas')).toBeNull();
 });

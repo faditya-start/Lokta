@@ -82,6 +82,7 @@ export function useStationSession(stationId: string) {
       const result = await getApi().reportProblem(orderId, kind);
       if (result.status === 'moved') {
         setNumbers((n) => ({ ...n, [orderId]: result.compartment_number }));
+        setOpened(({ [orderId]: _, ...rest }) => rest);
         setNotes((n) => ({ ...n, [orderId]: t('courier.moved', { number: result.compartment_number }) }));
       } else {
         setNotes((n) => ({ ...n, [orderId]: t('courier.no_replacement') }));

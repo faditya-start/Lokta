@@ -133,3 +133,28 @@ it('the Tugas card starts a session at that station', async () => {
   await fireEvent.press(start[0]!);
   await waitFor(() => expect(screen).toHavePathname(`/courier-station/${KIOSK}`));
 });
+
+it('a door closed without the parcel can be reopened or reported', async () => {
+  const api = await openSession(setup());
+  await fireEvent.press(screen.getByRole('button', { name: 'Buka loker #9' }));
+  expect(await screen.findByText('Masukkan paket dan tutup pintu')).toBeTruthy();
+  await fireEvent.press(screen.getByRole('button', { name: 'Buka lagi loker #9' }));
+  await waitFor(() => expect(unlocks(api)).toHaveLength(2));
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Laporkan masalah' })[0]!);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Paket tidak muat' }));
+  expect(await screen.findByRole('button', { name: 'Buka loker #13' })).toBeTruthy();
+});
+
+it('reporting while the door is open asks to close it first', async () => {
+  const api = await openSession(setup());
+  api.failNext('reportProblem', 'door_open');
+  await fireEvent.press(screen.getAllByRole('button', { name: 'Laporkan masalah' })[0]!);
+  await fireEvent.press(await screen.findByRole('button', { name: 'Kompartemen rusak' }));
+  expect(await screen.findByText('Tutup pintu loker dulu sebelum melaporkan masalah')).toBeTruthy();
+});
+
+it('the manual code button starts the session', async () => {
+  setup();
+  await renderRouter('./src/app', { initialUrl: `/courier-station/${KIOSK}` });
+  expect(await screen.findByRole('button', { name: 'Mulai sesi' })).toBeTruthy();
+});

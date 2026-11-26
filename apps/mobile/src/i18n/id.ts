@@ -53,6 +53,11 @@ export const id = {
   'courier.dropped_at': 'Ditaruh {time}',
   'courier.role_label': 'Kurir LOKTA',
 
+  'courier.start_session': 'Mulai sesi',
+  'courier.reopen_locker': 'Buka lagi loker #{number}',
+  'errors.door_open': 'Tutup pintu loker dulu sebelum melaporkan masalah',
+  'errors.compartment_unavailable': 'Loker ini sedang diperbaiki — laporkan masalah atau hubungi operator',
+
   'profile.title': 'Profil',
   'profile.save': 'Simpan',
   'profile.saved': 'Profil tersimpan',

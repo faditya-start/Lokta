@@ -29,12 +29,14 @@ type Props = {
   /** Which station a typed code belongs to; null disables the manual button. */
   manualStationId?: string | null;
   busy?: boolean;
+  /** Manual button label; defaults to "Buka loker". */
+  manualLabel?: string;
   /** Rendered between the camera and the manual code field (e.g. a station picker). */
   children?: ReactNode;
 };
 
 /** Camera (with torch and camera-permission handling) plus the manual kiosk code fallback. */
-export function KioskCodeScanner({ onStationCode, onAccessQr, onUnknown, manualStationId = null, busy = false, children }: Props) {
+export function KioskCodeScanner({ onStationCode, onAccessQr, onUnknown, manualStationId = null, busy = false, manualLabel, children }: Props) {
   const t = useT();
   const [permission, requestPermission] = useCameraPermissions();
   const [torch, setTorch] = useState(false);
@@ -82,7 +84,7 @@ export function KioskCodeScanner({ onStationCode, onAccessQr, onUnknown, manualS
 
       {children}
       <TextField label={t('scan.manual')} value={manual} onChangeText={setManual} autoCapitalize="characters" maxLength={6} placeholder="ABC234" />
-      <Button title={t('scan.open')} busy={busy} disabled={manual.trim().length !== 6 || !manualStationId} onPress={submitManual} />
+      <Button title={manualLabel ?? t('scan.open')} busy={busy} disabled={manual.trim().length !== 6 || !manualStationId} onPress={submitManual} />
     </>
   );
 }

@@ -50,7 +50,7 @@ export default function CourierStation() {
       {scanning && (
         <>
           {!session.code && <Text style={styles.muted}>{t('courier.scan_kiosk')}</Text>}
-          <KioskCodeScanner manualStationId={id} onStationCode={session.setCode} />
+          <KioskCodeScanner manualStationId={id} manualLabel={t('courier.start_session')} onStationCode={session.setCode} />
         </>
       )}
     </Screen>
@@ -90,9 +90,16 @@ function ParcelRow({ task, number, status, note, canOpen, onOpen, onReport }: Ro
       </View>
 
       {status === 'open' && <Text style={styles.text}>{t('courier.insert_close')}</Text>}
-      {(status === 'idle' || status === 'opening') && (
+      {status !== 'done' && (
         <>
-          <Button title={t('courier.open_locker', { number })} busy={status === 'opening'} disabled={!canOpen} onPress={onOpen} />
+          {/* an open row keeps both: the door may be shut without the parcel (e.g. it did not fit) */}
+          <Button
+            title={t(status === 'open' ? 'courier.reopen_locker' : 'courier.open_locker', { number })}
+            variant={status === 'open' ? 'outline' : 'primary'}
+            busy={status === 'opening'}
+            disabled={!canOpen}
+            onPress={onOpen}
+          />
           {reporting ? (
             <View style={styles.kinds}>
               <Button title={t('courier.kind_broken')} variant="outline" onPress={() => pick('compartment_broken')} />

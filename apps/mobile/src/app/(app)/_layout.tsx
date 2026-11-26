@@ -6,24 +6,26 @@ import { LogoutButton } from '../../components/ProfileMenu';
 import { setLanguage, useT } from '../../i18n';
 import { getApi } from '../../lib/apiInstance';
 import { lastRole, rememberRole } from '../../lib/lastRole';
+import { useSession } from '../../lib/useSession';
 import { useUserRealtime } from '../../lib/realtime';
 import { theme } from '../../theme';
 
 export default function AppLayout() {
   useUserRealtime();
   const t = useT();
+  const session = useSession();
   const profile = useQuery({ queryKey: ['profile'], queryFn: () => getApi().getProfile() });
   useEffect(() => {
     if (profile.data?.language) setLanguage(profile.data.language);
   }, [profile.data?.language]);
   useEffect(() => {
-    if (profile.data?.role) rememberRole(profile.data.role);
-  }, [profile.data?.role]);
+    if (profile.data) rememberRole(profile.data.id, profile.data.role);
+  }, [profile.data]);
 
   // offline cold start: route by the last role seen here instead of spinning forever.
   // errorUpdatedAt stays set through a screen's own refetch, so the gate never drops back to
   // the spinner (that would unmount the whole Stack and loop).
-  const role = profile.data?.role ?? (profile.errorUpdatedAt > 0 ? lastRole() : undefined);
+  const role = profile.data?.role ?? (profile.errorUpdatedAt > 0 && session.status !== 'loading' ? lastRole(session.userId) : undefined);
   if (!role) {
     return (
       <View style={styles.center}>

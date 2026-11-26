@@ -3,8 +3,9 @@ import type { Profile } from '../api/types';
 type AppRole = Profile['role'];
 
 // The (app) layout routes by role, but the profile cannot load on an offline cold start.
-// Remembering the last role keeps that path open (customers still reach their saved QR).
+// Remembering the last role (per user) keeps that path open: customers still reach their saved QR.
 const KEY = 'lokta.lastRole';
+const ROLES: readonly AppRole[] = ['customer', 'courier', 'admin', 'device'];
 
 function store(): Storage | undefined {
   try {
@@ -14,17 +15,17 @@ function store(): Storage | undefined {
   }
 }
 
-export function rememberRole(role: AppRole): void {
+export function rememberRole(userId: string, role: AppRole): void {
   try {
-    store()?.setItem(KEY, role);
+    store()?.setItem(KEY, JSON.stringify({ userId, role }));
   } catch {}
 }
 
-/** Last role seen on this device; customer when unknown (the only offline flow). */
-export function lastRole(): AppRole {
+/** Last role this user had on this device; customer when unknown or saved for someone else. */
+export function lastRole(userId: string | null): AppRole {
   try {
-    const v = store()?.getItem(KEY);
-    if (v === 'customer' || v === 'courier' || v === 'admin' || v === 'device') return v;
+    const saved = JSON.parse(store()?.getItem(KEY) ?? 'null') as { userId?: string; role?: AppRole } | null;
+    if (userId && saved?.userId === userId && saved.role && ROLES.includes(saved.role)) return saved.role;
   } catch {}
   return 'customer';
 }
