@@ -49,10 +49,9 @@ select throws_ok(format('select public.pay_order(%L, %L)', (select id from ids w
 
 -- A pays
 select tests.authenticate_as((select id from ids where name = 'a'));
-select throws_ok(format('select public.pay_order(%L, %L, %L)', (select id from ids where name = 'order1'), 'lokta_credit', '000000'),
-                 'P0001', 'invalid_pin', 'wrong PIN rejected');
+select is(public.verify_pin('000000') ->> 'error', 'invalid_pin', 'wrong PIN rejected');
 select is((select balance from public.wallets where user_id = auth.uid()), 20000, 'balance unchanged after wrong PIN');
-select is((public.pay_order((select id from ids where name = 'order1'), 'lokta_credit', '123456')).status,
+select is((public.pay_order((select id from ids where name = 'order1'), 'lokta_credit', public.verify_pin('123456') ->> 'ticket')).status,
           'awaiting_dropoff'::public.order_status, 'paid with credit');
 select is((select balance from public.wallets where user_id = auth.uid()), 10000, 'balance deducted by total');
 select throws_ok(format('select public.pay_order(%L, %L)', (select id from ids where name = 'order1'), 'dana'),
@@ -60,7 +59,7 @@ select throws_ok(format('select public.pay_order(%L, %L)', (select id from ids w
 
 -- insufficient balance: L costs 14000, balance 10000
 insert into ids select 'order3', (public.create_order('00000000-0000-4000-8000-00000000000c', 'L', 'RESI-3')).id;
-select throws_ok(format('select public.pay_order(%L, %L, %L)', (select id from ids where name = 'order3'), 'lokta_credit', '123456'),
+select throws_ok(format('select public.pay_order(%L, %L, %L)', (select id from ids where name = 'order3'), 'lokta_credit', public.verify_pin('123456') ->> 'ticket'),
                  'P0001', 'insufficient_balance', 'insufficient balance rejected');
 
 -- expired reservation
@@ -76,10 +75,10 @@ select is(public.expire_reservations(), 1, 'cron job expires the stale reservati
 select is((select status from public.orders where id = (select id from ids where name = 'order2')),
           'expired'::public.order_status, 'order marked expired');
 
--- PIN change requires the current PIN
+-- PIN change requires a ticket from the current PIN
 select tests.authenticate_as((select id from ids where name = 'a'));
-select throws_ok($$ select public.set_pin('000000') $$, 'P0001', 'invalid_pin', 'changing PIN without old PIN rejected');
-select lives_ok($$ select public.set_pin('654321', '123456') $$, 'changing PIN with old PIN works');
+select throws_ok($$ select public.set_pin('000000') $$, 'P0001', 'invalid_pin_ticket', 'changing PIN without a ticket rejected');
+select lives_ok($$ select public.set_pin('654321', public.verify_pin('123456') ->> 'ticket') $$, 'changing PIN with a ticket works');
 
 -- promo quota cannot be over-redeemed
 select tests.clear_auth();
