@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+@theme {
+  --color-navy: #0a3d7a;
+  --color-card: #e6eef8;
+}
+
+body {
+  font-family: "Inter", system-ui, sans-serif;
+  background: var(--color-card);
+}

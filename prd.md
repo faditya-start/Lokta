@@ -87,7 +87,11 @@ Satu akun memiliki satu `role` (`customer` | `courier` | `admin`). Setelah login
 5. Selanjutnya sama seperti Alur A langkah 4–7.
 
 ### 6.3 Alur Scan (detail — inti simulasi)
-Dua mode didukung; **Mode 1 adalah default**.
+Dua mode didukung (keputusan 26 Nov 2026):
+- **Customer → Mode 2 (Show QR) sebagai alur utama**: sesuai mockup "Scan this QR Code to access your Locker" dan komponen *QR Scanner* di Lampiran 10, tetap bisa dipakai saat sinyal HP buruk di lokasi, dan QR bisa di-*share* ke penerima yang tidak punya aplikasi.
+- **Kurir → Mode 1 (Scan-to-Open)**: kurir selalu memakai aplikasi dan butuh bukti hadir yang kuat (QR kiosk berganti tiap 30 detik). Mode 1 juga tersedia untuk customer sebagai cadangan.
+
+Bagaimana loker tahu scan itu untuk dia: hanya ada satu QR/pemindai per unit (di kiosk); server mencocokkan **siapa** (login user, atau token order) dengan **di mana** (QR stasiun, atau akun perangkat yang memindai), lalu memilih kompartemen dari order. Token yang dipindai di stasiun lain ditolak.
 
 **Mode 1 — Scan-to-Open (app memindai kiosk)**
 1. Layar kiosk simulator menampilkan **QR stasiun dinamis** berisi `station_id` + `nonce` yang berganti setiap 30 detik (mencegah QR difoto & dipakai ulang).
@@ -104,6 +108,14 @@ Dua mode didukung; **Mode 1 adalah default**.
 3. Server memvalidasi token → kompartemen terbuka → alur selanjutnya sama.
 
 **Kasus gagal (harus ditangani):** izin kamera ditolak (tampilkan cara mengaktifkan + opsi input kode manual), QR bukan milik LOKTA, QR kedaluwarsa, order tidak di stasiun ini, tidak ada order aktif, kompartemen gagal terbuka (anomali), jaringan terputus (retry), pintu tidak ditutup > 60 detik (peringatan + notifikasi).
+
+### 6.3a Paket melewati batas simpan (overdue)
+Keputusan 26 Nov 2026: setelah masa simpan gratis habis, **akses diblokir sampai biaya tambahan dibayar**.
+1. Order `ready_for_pickup` yang melewati `free_storage_hours` (default 24 jam) berubah menjadi `overdue`; customer mendapat notifikasi.
+2. Sejak itu **semua QR/akses lama order tersebut tidak berlaku** — termasuk QR Mode 2 yang sudah disimpan/di-screenshot atau di-share, dan `request_unlock` Mode 1. Kiosk menampilkan "Biaya penyimpanan tambahan belum dibayar".
+3. Biaya = `overdue_fee` per blok `overdue_block_hours` yang sudah berjalan (default Rp2.000 per 12 jam), dihitung server saat dibayar.
+4. Setelah biaya dibayar (LOKTA Credit + PIN atau e-wallet simulasi), app menerbitkan **QR baru**; order tetap bisa diambil. Bila paket tetap tidak diambil, biaya terus bertambah per blok dan QR baru kembali diblokir sampai blok berikutnya dibayar.
+5. Mekanisme teknis: setiap order punya `access_version`; token Mode 2 memuat versi itu. Pembayaran overdue (dan setiap penerbitan ulang) menaikkan versi, sehingga token lama otomatis ditolak (`access_revoked` / `overdue_fee_unpaid`).
 
 ### 6.4 Alur Admin
 - Melihat semua stasiun di peta/daftar dengan indikator: okupansi, online/offline, baterai, suhu, anomali.
@@ -343,7 +355,7 @@ Mengacu indikator *decision gate* di proposal:
 
 ## 18. Pertanyaan Terbuka
 
-1. Apakah Mode 2 (kiosk memindai QR di HP via webcam) wajib untuk demo, atau cukup Mode 1 (HP memindai kiosk)?
+1. ~~Mode 1 atau Mode 2?~~ **Terjawab:** Mode 2 untuk customer, Mode 1 untuk kurir (§6.3); akses diblokir saat overdue sampai biaya dibayar (§6.3a).
 2. Tarif final per ukuran (S/M/L) dan batas waktu simpan gratis berapa jam?
 3. Apakah admin cukup di web, atau tetap perlu mode admin di app mobile?
 4. Tenggat demo/penjurian kapan? (menentukan cut P0/P1)

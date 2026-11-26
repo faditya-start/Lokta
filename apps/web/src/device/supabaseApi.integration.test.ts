@@ -1,0 +1,86 @@
+// @vitest-environment node
+// Requires the local Supabase stack with a fresh seed: `pnpm db:reset` before running.
+import { loadEnv } from 'vite';
+import { createLoktaClient } from '../lib/supabase';
+import { createSupabaseDeviceApi } from './supabaseApi';
+import type { ChannelStatus, UnlockCommand } from './types';
+
+const env = loadEnv('development', process.cwd(), 'VITE_');
+const URL = process.env.VITE_SUPABASE_URL ?? env.VITE_SUPABASE_URL ?? 'http://127.0.0.1:54321';
+const KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '';
+const DEMO_PASSWORD = process.env.LOKTA_DEMO_PASSWORD ?? 'lokta-demo-123';
+
+const reachable = await fetch(`${URL}/auth/v1/health`, { headers: { apikey: KEY } })
+  .then((r) => r.ok)
+  .catch(() => false);
+
+const newClient = () => createLoktaClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+
+describe.skipIf(!reachable || !KEY)('Supabase device API (local stack)', () => {
+  it('device loads its station with explicit columns', async () => {
+    const api = createSupabaseDeviceApi(newClient());
+    await api.signIn('device-1@lokta.test', DEMO_PASSWORD);
+    const { station, compartments } = await api.loadStation();
+    expect(station.name).toBe('MRT Fatmawati');
+    expect(compartments).toHaveLength(16);
+    expect(compartments[0]).toMatchObject({ number: 1, size: 'S' });
+  });
+
+  it('rejects a non-device account', async () => {
+    const api = createSupabaseDeviceApi(newClient());
+    await api.signIn('customer@lokta.test', DEMO_PASSWORD);
+    await expect(api.loadStation()).rejects.toMatchObject({ code: 'not_device' });
+  });
+
+  it('maps wrong credentials to invalid_credentials', async () => {
+    const api = createSupabaseDeviceApi(newClient());
+    await expect(api.signIn('device-1@lokta.test', 'wrong-password')).rejects.toMatchObject({ code: 'invalid_credentials' });
+  });
+
+  it('receives an unlock command over realtime after a courier scans the kiosk QR', async () => {
+    const device = createSupabaseDeviceApi(newClient());
+    await device.signIn('device-1@lokta.test', DEMO_PASSWORD);
+    const { station } = await device.loadStation();
+
+    let resolveCommand!: (c: UnlockCommand) => void;
+    const received = new Promise<UnlockCommand>((resolve) => (resolveCommand = resolve));
+    let unsubscribe = () => {};
+    await new Promise<void>((resolve, reject) => {
+      unsubscribe = device.subscribe(station.id, {
+        onCommand: (c) => resolveCommand(c),
+        onCompartment: () => {},
+        onStatus: (s: ChannelStatus) => {
+          if (s === 'SUBSCRIBED') resolve();
+          else if (s !== 'CLOSED') reject(new Error(s));
+        },
+      });
+    });
+
+    const { nonce, shortCode } = await device.rotateNonce();
+    expect(nonce).toMatch(/^[0-9a-f]{16}$/);
+    expect(shortCode).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
+
+    const courier = newClient();
+    await courier.auth.signInWithPassword({ email: 'courier@lokta.test', password: DEMO_PASSWORD });
+    const r = await courier.rpc('request_unlock', { p_station: station.id, p_code: nonce });
+    expect(r.error).toBeNull();
+
+    const cmd = await Promise.race([
+      received,
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('no realtime command within 5 s')), 5000)),
+    ]);
+    expect(cmd.purpose).toBe('dropoff');
+    expect(cmd.status).toBe('pending');
+
+    const pending = await device.recentPendingCommands(station.id, 60_000);
+    expect(pending.map((c) => c.id)).toContain(cmd.id);
+
+    await device.report(cmd.compartment_id, 'door_open');
+    await device.report(cmd.compartment_id, 'door_close');
+    expect((await device.recentPendingCommands(station.id, 60_000)).map((c) => c.id)).not.toContain(cmd.id);
+
+    await device.heartbeat(90, 150);
+    unsubscribe();
+    await device.signOut();
+  }, 15_000);
+});
