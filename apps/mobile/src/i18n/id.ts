@@ -23,6 +23,11 @@ export const id = {
   'tabs.orders': 'Pesanan',
   'tabs.profile': 'Profil',
 
+  'tabs.tasks': 'Tugas',
+  'tabs.history': 'Riwayat',
+  'app.role_refused': 'Akun ini tidak bisa dipakai di aplikasi',
+  'app.role_refused_hint': 'Akun admin memakai dashboard web LOKTA, akun perangkat memakai simulator loker.',
+
   'profile.title': 'Profil',
   'profile.save': 'Simpan',
   'profile.saved': 'Profil tersimpan',

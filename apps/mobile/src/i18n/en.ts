@@ -26,6 +26,11 @@ export const en: Record<TKey, string> = {
   'tabs.orders': 'Orders',
   'tabs.profile': 'Profile',
 
+  'tabs.tasks': 'Tasks',
+  'tabs.history': 'History',
+  'app.role_refused': 'This account cannot be used in the app',
+  'app.role_refused_hint': 'Admin accounts use the LOKTA web dashboard; device accounts use the locker simulator.',
+
   'profile.title': 'Profile',
   'profile.save': 'Save',
   'profile.saved': 'Profile saved',
