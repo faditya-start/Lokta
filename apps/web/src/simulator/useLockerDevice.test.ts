@@ -117,3 +117,42 @@ it('stays offline while the link is unhealthy even when subscribed', () => {
   rerender({ healthy: true });
   expect(result.current.state.online).toBe(true);
 });
+
+it('retries a failed report in order before sending later reports', async () => {
+  const fake = new FakeDeviceApi();
+  const { result } = renderHook(() => useLockerDevice(fake, { station, compartments: seedRows() }));
+  act(() => fake.emitStatus('SUBSCRIBED'));
+  act(() => fake.emitCommand(command('k1', 'c13')));
+  await act(() => vi.advanceTimersByTimeAsync(600));
+
+  fake.failNext('report');
+  await act(async () => result.current.dispatch({ type: 'parcel', compartmentId: 'c13', present: true }));
+  await act(async () => result.current.dispatch({ type: 'door_closed', compartmentId: 'c13' }));
+  expect(reports(fake)).toEqual([['c13', 'door_open'], ['c13', 'parcel_in']]); // close waits behind the failed report
+
+  await act(() => vi.advanceTimersByTimeAsync(2000));
+  expect(reports(fake)).toEqual([['c13', 'door_open'], ['c13', 'parcel_in'], ['c13', 'parcel_in'], ['c13', 'door_close']]);
+});
+
+it('retries a failed door_open so the command still gets executed', async () => {
+  const fake = new FakeDeviceApi();
+  fake.failNext('report');
+  renderHook(() => useLockerDevice(fake, { station, compartments: seedRows() }));
+  act(() => fake.emitStatus('SUBSCRIBED'));
+  act(() => fake.emitCommand(command('k1', 'c13')));
+  await act(() => vi.advanceTimersByTimeAsync(600));
+  await act(() => vi.advanceTimersByTimeAsync(2000));
+  expect(reports(fake)).toEqual([['c13', 'door_open'], ['c13', 'door_open']]);
+});
+
+it('ignores server compartment updates while its reports are still pending', async () => {
+  const fake = new FakeDeviceApi();
+  const { result } = renderHook(() => useLockerDevice(fake, { station, compartments: seedRows() }));
+  act(() => fake.emitStatus('SUBSCRIBED'));
+  act(() => fake.emitCommand(command('k1', 'c13')));
+  await act(() => vi.advanceTimersByTimeAsync(600));
+  fake.failNext('report');
+  await act(async () => result.current.dispatch({ type: 'parcel', compartmentId: 'c13', present: true }));
+  act(() => fake.emitCompartment({ ...seedRows()[1]!, has_parcel: false }));
+  expect(result.current.state.compartments.c13!.has_parcel).toBe(true);
+});

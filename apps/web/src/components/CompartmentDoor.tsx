@@ -6,6 +6,8 @@ type Props = {
   compartment: CompartmentView;
   onParcel: (id: string, present: boolean) => void;
   onClose: (id: string) => void;
+  /** Offline: sensor reports could not reach the server, so the controls are locked. */
+  disabled?: boolean;
 };
 
 const HEIGHT: Record<CompartmentView['size'], string> = { S: 'h-20', M: 'h-36', L: 'h-52' };
@@ -18,7 +20,7 @@ function ledClass(c: CompartmentView): string {
   return 'bg-slate-400';
 }
 
-export function CompartmentDoor({ compartment: c, onParcel, onClose }: Props) {
+export function CompartmentDoor({ compartment: c, onParcel, onClose, disabled = false }: Props) {
   const open = c.phase === 'open';
   return (
     <div
@@ -37,14 +39,16 @@ export function CompartmentDoor({ compartment: c, onParcel, onClose }: Props) {
             <button
               aria-label={`${c.has_parcel ? copy.controls.parcelOut : copy.controls.parcelIn} loker #${c.number}`}
               onClick={() => onParcel(c.id, !c.has_parcel)}
-              className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-navy"
+              disabled={disabled}
+              className="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-navy disabled:opacity-50"
             >
               {c.has_parcel ? copy.controls.parcelOut : copy.controls.parcelIn}
             </button>
             <button
               aria-label={`${copy.controls.close} loker #${c.number}`}
               onClick={() => onClose(c.id)}
-              className="rounded-full bg-navy px-2 py-0.5 text-[11px] font-semibold text-white"
+              disabled={disabled}
+              className="rounded-full bg-navy px-2 py-0.5 text-[11px] font-semibold text-white disabled:opacity-50"
             >
               {copy.controls.close}
             </button>

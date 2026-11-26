@@ -55,4 +55,6 @@ export interface DeviceApi {
   /** Pending commands created within the last `windowMs`, oldest first. */
   recentPendingCommands(stationId: string, windowMs: number): Promise<UnlockCommand[]>;
   subscribe(stationId: string, handlers: DeviceHandlers): () => void;
+  /** Called when the session ends (sign-out elsewhere, revoked or expired refresh token). */
+  onSignedOut(callback: () => void): () => void;
 }

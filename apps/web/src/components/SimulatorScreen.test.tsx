@@ -47,3 +47,13 @@ it('renders every compartment with its number and the kiosk QR', async () => {
   for (const n of [12, 13, 14]) expect(screen.getByLabelText(`Loker #${n}`)).toBeInTheDocument();
   expect(screen.getByLabelText('QR stasiun')).toBeInTheDocument();
 });
+
+it('disables door controls while offline', async () => {
+  const fake = setup();
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  act(() => fake.emitCommand({ id: 'k3', compartment_id: 'c13', purpose: 'dropoff', status: 'pending', created_at: '' }));
+  await act(() => vi.advanceTimersByTimeAsync(600));
+  act(() => fake.emitStatus('CHANNEL_ERROR'));
+  expect(screen.getByRole('button', { name: 'Masukkan paket loker #13' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Tutup pintu loker #13' })).toBeDisabled();
+});

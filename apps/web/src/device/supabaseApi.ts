@@ -11,6 +11,9 @@ import {
 const COMPARTMENT_COLUMNS = 'id, number, size, status, door_state, has_parcel, temperature_c';
 const COMMAND_COLUMNS = 'id, compartment_id, purpose, status, created_at';
 
+/** Delay before re-creating a channel the server closed or whose change capture failed. */
+export const RECONNECT_MS = 5000;
+
 function fail(error: { message: string } | null): never {
   const message = error?.message ?? 'unknown';
   if (/fetch|network|Failed to fetch/i.test(message)) throw new DeviceApiError('network', message);
@@ -29,7 +32,15 @@ export function createSupabaseDeviceApi(client: LoktaClient): DeviceApi {
     },
 
     async signOut() {
-      await client.auth.signOut();
+      // only this tab's session — never revoke the device's other sessions
+      await client.auth.signOut({ scope: 'local' });
+    },
+
+    onSignedOut(callback) {
+      const { data } = client.auth.onAuthStateChange((event) => {
+        if (event === 'SIGNED_OUT') callback();
+      });
+      return () => data.subscription.unsubscribe();
     },
 
     async loadStation() {
@@ -87,40 +98,71 @@ export function createSupabaseDeviceApi(client: LoktaClient): DeviceApi {
     },
 
     subscribe(stationId, handlers) {
-      // The channel reports SUBSCRIBED before Postgres change capture is live (the replication
-      // slot is created lazily), so only report SUBSCRIBED once the postgres_changes system
-      // message confirms it — otherwise inserts in that gap are silently missed.
-      let joined = false;
-      let cdcReady = false;
-      const maybeReady = () => {
-        if (joined && cdcReady) handlers.onStatus('SUBSCRIBED');
+      let active = true;
+      let current: ReturnType<LoktaClient['channel']> | null = null;
+      let retry: ReturnType<typeof setTimeout> | undefined;
+
+      const drop = () => {
+        const old = current;
+        current = null;
+        if (old) void client.removeChannel(old);
       };
 
-      const channel = client
-        .channel(`station:${stationId}`)
-        .on('system', {}, (payload: { extension?: string; status?: string; message?: string }) => {
-          if (payload.extension !== 'postgres_changes') return;
-          if (payload.status === 'ok') {
-            cdcReady = true;
-            maybeReady();
-          } else {
-            handlers.onStatus('CHANNEL_ERROR');
-          }
-        })
-        .on(
-          'postgres_changes',
-          { event: 'INSERT', schema: 'public', table: 'unlock_commands', filter: `station_id=eq.${stationId}` },
-          (payload) => handlers.onCommand(payload.new as UnlockCommand),
-        )
-        .on(
-          'postgres_changes',
-          { event: 'UPDATE', schema: 'public', table: 'compartments', filter: `station_id=eq.${stationId}` },
-          (payload) => {
-            const row = payload.new as CompartmentRow;
-            handlers.onCompartment({ ...row, temperature_c: row.temperature_c === null ? null : Number(row.temperature_c) });
-          },
-        )
-        .subscribe((status) => {
+      // Phoenix only rejoins by itself after errors/timeouts; a server-side close or a failed
+      // change-capture setup needs a fresh channel.
+      const restart = () => {
+        drop();
+        clearTimeout(retry);
+        retry = setTimeout(() => {
+          if (active) connect();
+        }, RECONNECT_MS);
+      };
+
+      const connect = () => {
+        // The channel reports SUBSCRIBED before Postgres change capture is live (the replication
+        // slot is created lazily), so only report SUBSCRIBED once the postgres_changes system
+        // message confirms it — otherwise inserts in that gap are silently missed.
+        let joined = false;
+        let cdcReady = false;
+        // A unique topic per connection: client.channel() returns an existing channel with the
+        // same topic, which may still be leaving after a previous unsubscribe (StrictMode, re-login).
+        const channel = client.channel(`station:${stationId}:${crypto.randomUUID()}`);
+        const mine = () => active && current === channel;
+        const maybeReady = () => {
+          if (joined && cdcReady) handlers.onStatus('SUBSCRIBED');
+        };
+
+        channel
+          .on('system', {}, (payload: { extension?: string; status?: string }) => {
+            if (!mine() || payload.extension !== 'postgres_changes') return;
+            if (payload.status === 'ok') {
+              cdcReady = true;
+              maybeReady();
+            } else {
+              handlers.onStatus('CHANNEL_ERROR');
+              restart();
+            }
+          })
+          .on(
+            'postgres_changes',
+            { event: 'INSERT', schema: 'public', table: 'unlock_commands', filter: `station_id=eq.${stationId}` },
+            (payload) => {
+              if (mine()) handlers.onCommand(payload.new as UnlockCommand);
+            },
+          )
+          .on(
+            'postgres_changes',
+            { event: 'UPDATE', schema: 'public', table: 'compartments', filter: `station_id=eq.${stationId}` },
+            (payload) => {
+              if (!mine()) return;
+              const row = payload.new as CompartmentRow;
+              handlers.onCompartment({ ...row, temperature_c: row.temperature_c === null ? null : Number(row.temperature_c) });
+            },
+          );
+
+        current = channel;
+        channel.subscribe((status) => {
+          if (!mine()) return;
           if (status === 'SUBSCRIBED') {
             joined = true;
             maybeReady();
@@ -129,10 +171,15 @@ export function createSupabaseDeviceApi(client: LoktaClient): DeviceApi {
           joined = false;
           cdcReady = false;
           handlers.onStatus(status as ChannelStatus);
+          if (status === 'CLOSED') restart();
         });
+      };
 
+      connect();
       return () => {
-        void client.removeChannel(channel);
+        active = false;
+        clearTimeout(retry);
+        drop();
       };
     },
   };

@@ -23,6 +23,7 @@ export class FakeDeviceApi implements DeviceApi {
   private nonceCounter = 0;
   private failures = new Map<Method, Error[]>();
   private subscribers = new Set<DeviceHandlers>();
+  private signedOutListeners = new Set<() => void>();
 
   get subscriberCount() {
     return this.subscribers.size;
@@ -44,6 +45,10 @@ export class FakeDeviceApi implements DeviceApi {
 
   emitStatus(status: ChannelStatus) {
     this.subscribers.forEach((h) => h.onStatus(status));
+  }
+
+  emitSignedOut() {
+    this.signedOutListeners.forEach((cb) => cb());
   }
 
   private async record(method: Method, args: unknown[]) {
@@ -96,6 +101,13 @@ export class FakeDeviceApi implements DeviceApi {
     this.subscribers.add(handlers);
     return () => {
       this.subscribers.delete(handlers);
+    };
+  }
+
+  onSignedOut(callback: () => void) {
+    this.signedOutListeners.add(callback);
+    return () => {
+      this.signedOutListeners.delete(callback);
     };
   }
 }

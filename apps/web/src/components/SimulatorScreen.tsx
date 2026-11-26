@@ -54,6 +54,7 @@ export function SimulatorScreen({ api, station, compartments, onLogout }: Props)
             order={state.order}
             onParcel={(id, present) => dispatch({ type: 'parcel', compartmentId: id, present })}
             onClose={(id) => dispatch({ type: 'door_closed', compartmentId: id })}
+            disabled={!state.online}
           />
         </div>
         <div className="order-1 md:order-2">

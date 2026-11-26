@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { act, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from './App';
 import { FakeDeviceApi } from './device/fakeApi';
@@ -52,4 +52,23 @@ it('shows a credential error', async () => {
   render(<App api={api} openChannel={makeBus().open} />);
   await signIn();
   expect(await screen.findByText('Email atau password salah')).toBeInTheDocument();
+});
+
+it('returns to the login form when the session ends', async () => {
+  const api = new FakeDeviceApi();
+  render(<App api={api} openChannel={makeBus().open} />);
+  await signIn();
+  await screen.findByRole('heading', { name: 'MRT Fatmawati' });
+  act(() => api.emitSignedOut());
+  expect(await screen.findByRole('button', { name: 'Masuk' })).toBeInTheDocument();
+});
+
+it('leaves the simulator immediately on logout without waiting for the server', async () => {
+  const api = new FakeDeviceApi();
+  render(<App api={api} openChannel={makeBus().open} />);
+  await signIn();
+  await screen.findByRole('heading', { name: 'MRT Fatmawati' });
+  api.signOut = () => new Promise<void>(() => {}); // server never answers
+  await userEvent.setup().click(screen.getByRole('button', { name: 'Keluar' }));
+  expect(screen.getByRole('button', { name: 'Masuk' })).toBeInTheDocument();
 });

@@ -7,6 +7,7 @@ type Props = {
   onParcel: (id: string, present: boolean) => void;
   onClose: (id: string) => void;
   columns?: number;
+  disabled?: boolean;
 };
 
 const UNITS: Record<CompartmentView['size'], number> = { S: 1, M: 2, L: 3 };
@@ -28,7 +29,7 @@ function toColumns(items: CompartmentView[], columns: number): CompartmentView[]
   return result;
 }
 
-export function LockerScene({ compartments, order, onParcel, onClose, columns = 4 }: Props) {
+export function LockerScene({ compartments, order, onParcel, onClose, columns = 4, disabled = false }: Props) {
   const cols = toColumns(order.map((id) => compartments[id]!), columns);
   return (
     <section aria-label="Unit loker" className="relative rounded-3xl bg-slate-800 p-3 pt-6 shadow-xl">
@@ -38,7 +39,7 @@ export function LockerScene({ compartments, order, onParcel, onClose, columns = 
         {cols.map((col, i) => (
           <div key={i} className="flex flex-col gap-2">
             {col.map((c) => (
-              <CompartmentDoor key={c.id} compartment={c} onParcel={onParcel} onClose={onClose} />
+              <CompartmentDoor key={c.id} compartment={c} onParcel={onParcel} onClose={onClose} disabled={disabled} />
             ))}
           </div>
         ))}

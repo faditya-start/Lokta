@@ -40,6 +40,17 @@ export default function App({ api: injected, openChannel }: Props) {
 
   useEffect(() => () => releaseTab.current(), []);
 
+  // session ended elsewhere (revoked or expired refresh token): leave the station
+  useEffect(
+    () =>
+      api.onSignedOut(() => {
+        releaseTab.current();
+        releaseTab.current = () => {};
+        setView({ kind: 'signed_out', error: null });
+      }),
+    [api],
+  );
+
   async function signIn(email: string, password: string) {
     setView({ kind: 'loading' });
     try {
@@ -58,11 +69,13 @@ export default function App({ api: injected, openChannel }: Props) {
     }
   }
 
-  async function logout() {
+  function logout() {
+    // unmount the simulator first so it stops rotating codes and receiving commands,
+    // then free the station for other tabs, then end this tab's session in the background
+    setView({ kind: 'signed_out', error: null });
     releaseTab.current();
     releaseTab.current = () => {};
-    await api.signOut().catch(() => {});
-    setView({ kind: 'signed_out', error: null });
+    void api.signOut().catch(() => {});
   }
 
   switch (view.kind) {
