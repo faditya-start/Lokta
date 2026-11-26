@@ -57,3 +57,14 @@ it('disables door controls while offline', async () => {
   expect(screen.getByRole('button', { name: 'Masukkan paket loker #13' })).toBeDisabled();
   expect(screen.getByRole('button', { name: 'Tutup pintu loker #13' })).toBeDisabled();
 });
+
+it('shows why a pasted customer QR was refused', async () => {
+  const fake = setup();
+  fake.redeemResults = [{ ok: false, code: 'access_revoked' }];
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  fireEvent.change(screen.getByLabelText('Kode akses'), { target: { value: 'LOKTA:A:lk_old' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Buka' }));
+  await act(() => vi.advanceTimersByTimeAsync(0));
+  expect(fake.calls).toContainEqual({ method: 'redeemToken', args: ['lk_old'] });
+  expect(screen.getByText('QR ini sudah tidak berlaku')).toBeInTheDocument();
+});

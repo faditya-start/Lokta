@@ -148,3 +148,8 @@ it('offline still wins over a rejection', () => {
   const s = reduce(loaded(), { type: 'redeem_rejected', code: 'access_revoked', now: 1000 }).state;
   expect(reduce(s, { type: 'connection', online: false, now: 1100 }).state.kiosk).toEqual({ kind: 'offline' });
 });
+
+it('records free-form log lines', () => {
+  const s = reduce(loaded(), { type: 'log', level: 'error', text: 'QR pelanggan: network', now: 5 }).state;
+  expect(s.log[0]).toEqual({ at: 5, level: 'error', text: 'QR pelanggan: network' });
+});

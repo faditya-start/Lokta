@@ -50,6 +50,7 @@ export type LockerEvent =
   | { type: 'set_auto'; on: boolean; now: number }
   | { type: 'tick'; now: number }
   | { type: 'redeem_rejected'; code: AccessErrorCode; now: number }
+  | { type: 'log'; level: LogEntry['level']; text: string; now: number }
   | { type: 'report_failed'; compartmentId: string; event: SensorEvent; message: string; now: number };
 
 /** A LockerEvent without its timestamp — what UI code dispatches. */
@@ -200,6 +201,9 @@ function step(state: LockerState, event: LockerEvent): { state: LockerState; eff
 
     case 'tick':
       return { state, effects: [] };
+
+    case 'log':
+      return { state: log(state, now, event.level, event.text), effects: [] };
 
     case 'redeem_rejected':
       return {

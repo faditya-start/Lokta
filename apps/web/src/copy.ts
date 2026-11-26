@@ -33,4 +33,14 @@ export const copy = {
     offline: 'Offline',
   },
   log: { title: 'Log perangkat' },
+  scanner: {
+    title: 'QR pelanggan',
+    camera: 'Pindai QR pelanggan',
+    cameraStop: 'Matikan kamera',
+    manualLabel: 'Kode akses',
+    manualPlaceholder: 'LOKTA:A:lk_…',
+    submit: 'Buka',
+    cameraDenied: 'Izin kamera ditolak — gunakan kode akses',
+    cameraFailed: 'Kamera tidak tersedia — gunakan kode akses',
+  },
 } as const;
