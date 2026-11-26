@@ -1,8 +1,55 @@
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import App from './App';
+import { FakeDeviceApi } from './device/fakeApi';
+import { makeBus } from './device/testBus';
+import { DeviceApiError } from './device/types';
+
+async function signIn() {
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText('Email perangkat'), 'device-1@lokta.test');
+  await user.type(screen.getByLabelText('Password'), 'secret');
+  await user.click(screen.getByRole('button', { name: 'Masuk' }));
+}
 
 it('shows the simulator title and login form when signed out', () => {
-  render(<App />);
+  render(<App api={new FakeDeviceApi()} openChannel={makeBus().open} />);
   expect(screen.getByText('LOKTA Locker Simulator')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Masuk' })).toBeInTheDocument();
+});
+
+it('signs in a device and shows its station', async () => {
+  const api = new FakeDeviceApi();
+  render(<App api={api} openChannel={makeBus().open} />);
+  await signIn();
+  expect(await screen.findByText('MRT Fatmawati')).toBeInTheDocument();
+  expect(api.calls.map((c) => c.method).slice(0, 2)).toEqual(['signIn', 'loadStation']);
+});
+
+it('rejects a customer account with the not-device message', async () => {
+  const api = new FakeDeviceApi();
+  api.role = 'customer';
+  render(<App api={api} openChannel={makeBus().open} />);
+  await signIn();
+  expect(await screen.findByText('Akun ini bukan akun loker')).toBeInTheDocument();
+  expect(api.calls.map((c) => c.method)).toContain('signOut');
+});
+
+it('shows the other-tab message when the station is already open', async () => {
+  const bus = makeBus();
+  const other = bus.open('lokta-station-6f1c2a40-0000-4000-8000-000000000001');
+  other.onmessage = (e) => {
+    if ((e.data as { t: string }).t === 'who') other.postMessage({ t: 'here' });
+  };
+  render(<App api={new FakeDeviceApi()} openChannel={bus.open} />);
+  await signIn();
+  expect(await screen.findByText('Stasiun ini sudah dibuka di tab lain')).toBeInTheDocument();
+});
+
+it('shows a credential error', async () => {
+  const api = new FakeDeviceApi();
+  api.failNext('signIn', new DeviceApiError('invalid_credentials'));
+  render(<App api={api} openChannel={makeBus().open} />);
+  await signIn();
+  expect(await screen.findByText('Email atau password salah')).toBeInTheDocument();
 });
