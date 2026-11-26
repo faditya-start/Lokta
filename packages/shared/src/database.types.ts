@@ -494,6 +494,29 @@ isOneToOne: true
 "access_window_end":
 { Args: { "o": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']> }; Returns: string
                            },
+"admin_anomalies":
+{ Args: { "p_open_only"?: boolean,"p_station"?: string }; Returns: {
+              "compartment_number": number,"created_at": string,"id": string,"note": string,"resolved_at": string,"resolved_by_name": string,"severity": Database["public"]['Enums']["severity"],"station_id": string,"station_name": string,"type": Database["public"]['Enums']["anomaly_type"]
+            }[]
+                           },
+"admin_daily_stats":
+{ Args: { "p_days"?: number }; Returns: {
+              "day": string,"dropoffs": number,"orders": number,"pickups": number
+            }[]
+                           },
+"admin_network_summary":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_station_compartments":
+{ Args: { "p_station": string }; Returns: {
+              "customer_name": string,"door_state": Database["public"]['Enums']["door_state"],"has_parcel": boolean,"id": string,"number": number,"order_code": string,"order_id": string,"order_status": Database["public"]['Enums']["order_status"],"ready_at": string,"size": Database["public"]['Enums']["compartment_size"],"status": Database["public"]['Enums']["compartment_status"],"temperature_c": number
+            }[]
+                           },
+"admin_stations":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "address": string,"available": number,"avg_temp_c": number,"battery_pct": number,"compartments_total": number,"id": string,"is_online": boolean,"last_heartbeat_at": string,"lat": number,"lng": number,"maintenance": number,"name": string,"occupied": number,"open_anomalies": number,"solar_watt": number,"type": string
+            }[]
+                           },
 "admin_unlock":
 { Args: { "p_compartment": string,"p_reason": string }; Returns: string
                            },
