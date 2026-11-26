@@ -22,16 +22,21 @@ Semua akun memakai password `lokta-demo-123`.
 
 Promo: `LOKTA20` (diskon 20%).
 
-> Catatan klien: `profiles` dan `stations` punya kolom rahasia (`pin_hash`, nonce QR) yang tidak di-grant, jadi `select("*")` akan gagal `42501` — selalu sebutkan kolom secara eksplisit. Mengubah PIN yang sudah ada wajib menyertakan PIN lama: `set_pin(p_pin, p_old_pin)`.
+> Catatan klien: `profiles` dan `stations` punya kolom rahasia (`pin_hash`, nonce QR) yang tidak di-grant, jadi `select("*")` akan gagal `42501` — selalu sebutkan kolom secara eksplisit. 
+
+## PIN LOKTA Credit
+
+1. `verify_pin(p_pin)` **tidak melempar error** untuk PIN salah; hasilnya `{ok:true, ticket, expires_at}` atau `{ok:false, error:'invalid_pin', attempts_left}` / `{ok:false, error:'pin_locked', locked_until}` / `{ok:false, error:'pin_not_set'}`. Lima kali salah → terkunci 15 menit.
+2. Tiket berlaku 2 menit dan sekali pakai: `pay_order(order, 'lokta_credit', ticket)`, `pay_overdue(order, 'lokta_credit', ticket)`, `set_pin(pin_baru, ticket)` (tiket wajib bila PIN sudah ada).
 
 ## Alur RPC
 
 | Peran | RPC |
 |---|---|
-| Customer | `quote_price`, `create_order`, `set_pin`, `pay_order`, `topup_wallet`, `request_unlock`, `station_availability` |
+| Customer | `quote_price`, `create_order`, `cancel_order`, `verify_pin`, `set_pin`, `pay_order`, `topup_wallet`, `station_availability`, `order_access_state`, `issue_access_token` (QR Mode 2), `pay_overdue`, `request_unlock` (Mode 1 cadangan) |
 | Kurir | `request_unlock` |
 | Admin | `admin_unlock` |
-| Device | `device_rotate_nonce`, `device_heartbeat`, `device_report` |
+| Device | `device_rotate_nonce`, `device_heartbeat`, `device_report`, `device_redeem_token` (pindai QR customer) |
 | Cron | `expire_reservations` (tiap menit), `mark_offline_stations` (tiap menit), `mark_overdue_orders` (tiap 10 menit) |
 
-Error bisnis dikirim sebagai `P0001` dengan pesan berupa kode, mis. `no_compartment_available`, `qr_expired`, `no_eligible_order`, `invalid_pin`, `insufficient_balance`, `reservation_expired`, `forbidden`.
+Error bisnis dikirim sebagai `P0001` dengan pesan berupa kode, mis. `no_compartment_available`, `qr_expired`, `no_eligible_order`, `invalid_pin_ticket`, `insufficient_balance`, `reservation_expired`, `forbidden`, dan untuk akses: `overdue_fee_unpaid`, `access_revoked`, `wrong_station`, `invalid_token`, `already_picked_up`, `not_ready`, `nothing_due`.

@@ -28,3 +28,11 @@ it('records calls with arguments', async () => {
   await api.report('c1', 'door_open');
   expect(api.calls).toContainEqual({ method: 'report', args: ['c1', 'door_open'] });
 });
+
+it('answers redeemToken from a queue, defaulting to success', async () => {
+  const api = new FakeDeviceApi();
+  api.redeemResults = [{ ok: false, code: 'wrong_station' }];
+  await expect(api.redeemToken('lk_a')).resolves.toEqual({ ok: false, code: 'wrong_station' });
+  await expect(api.redeemToken('lk_b')).resolves.toEqual({ ok: true, orderId: 'o1', compartmentNumber: 1 });
+  expect(api.calls).toContainEqual({ method: 'redeemToken', args: ['lk_b'] });
+});

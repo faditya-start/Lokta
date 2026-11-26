@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "access_tokens": {
                   Row: {
-                    "expires_at": string,"id": string,"order_id": string,"token_hash": string,"used_at": string | null
+                    "access_version": number,"created_at": string,"expires_at": string,"id": string,"order_id": string,"token_hash": string,"used_at": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "expires_at": string,"id"?: string,"order_id": string,"token_hash": string,"used_at"?: string | null
+                    "access_version"?: number,"created_at"?: string,"expires_at": string,"id"?: string,"order_id": string,"token_hash": string,"used_at"?: string | null
                   }
                   Update: {
-                    "expires_at"?: string,"id"?: string,"order_id"?: string,"token_hash"?: string,"used_at"?: string | null
+                    "access_version"?: number,"created_at"?: string,"expires_at"?: string,"id"?: string,"order_id"?: string,"token_hash"?: string,"used_at"?: string | null
                   }
                   Relationships: [
                     {
@@ -91,14 +91,14 @@ isOneToOne: false
                   ]
                 },"app_config": {
                   Row: {
-                    "free_storage_hours": number,"id": boolean,"overdue_block_hours": number,"overdue_fee": number,"reservation_hold_min": number,"service_fee": number
+                    "free_storage_hours": number,"id": boolean,"overdue_block_hours": number,"overdue_fee": number,"overdue_min_grace_minutes": number,"reservation_hold_min": number,"service_fee": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "free_storage_hours": number,"id"?: boolean,"overdue_block_hours": number,"overdue_fee": number,"reservation_hold_min": number,"service_fee": number
+                    "free_storage_hours": number,"id"?: boolean,"overdue_block_hours": number,"overdue_fee": number,"overdue_min_grace_minutes"?: number,"reservation_hold_min": number,"service_fee": number
                   }
                   Update: {
-                    "free_storage_hours"?: number,"id"?: boolean,"overdue_block_hours"?: number,"overdue_fee"?: number,"reservation_hold_min"?: number,"service_fee"?: number
+                    "free_storage_hours"?: number,"id"?: boolean,"overdue_block_hours"?: number,"overdue_fee"?: number,"overdue_min_grace_minutes"?: number,"reservation_hold_min"?: number,"service_fee"?: number
                   }
                   Relationships: [
                     
@@ -205,14 +205,14 @@ isOneToOne: false
                   ]
                 },"orders": {
                   Row: {
-                    "base_price": number,"code": string,"compartment_id": string | null,"courier_id": string | null,"created_at": string,"customer_id": string,"discount": number,"id": string,"items": NonNullable<Json>,"package_ref": string | null,"paid_at": string | null,"picked_up_at": string | null,"pickup_window": unknown,"promo_code": string | null,"ready_at": string | null,"reserved_until": string | null,"service_fee": number,"shop_name": string | null,"size": Database["public"]['Enums']["compartment_size"],"source": string,"station_id": string,"status": Database["public"]['Enums']["order_status"],"total": number,"can_see_order": boolean | null
+                    "access_version": number,"base_price": number,"code": string,"compartment_id": string | null,"courier_id": string | null,"created_at": string,"customer_id": string,"discount": number,"id": string,"items": NonNullable<Json>,"overdue_paid_until": string | null,"package_ref": string | null,"paid_at": string | null,"picked_up_at": string | null,"pickup_window": unknown,"promo_code": string | null,"ready_at": string | null,"reserved_until": string | null,"service_fee": number,"shop_name": string | null,"size": Database["public"]['Enums']["compartment_size"],"source": string,"station_id": string,"status": Database["public"]['Enums']["order_status"],"total": number,"access_window_end": string | null,"can_see_order": boolean | null,"overdue_due": Json | null
                   }
-                  ComputedFields: "can_see_order"
+                  ComputedFields: "access_window_end" | "can_see_order" | "overdue_due"
                   Insert: {
-                    "base_price"?: number,"code": string,"compartment_id"?: string | null,"courier_id"?: string | null,"created_at"?: string,"customer_id": string,"discount"?: number,"id"?: string,"items"?: NonNullable<Json>,"package_ref"?: string | null,"paid_at"?: string | null,"picked_up_at"?: string | null,"pickup_window"?: unknown,"promo_code"?: string | null,"ready_at"?: string | null,"reserved_until"?: string | null,"service_fee"?: number,"shop_name"?: string | null,"size": Database["public"]['Enums']["compartment_size"],"source"?: string,"station_id": string,"status"?: Database["public"]['Enums']["order_status"],"total"?: number
+                    "access_version"?: number,"base_price"?: number,"code": string,"compartment_id"?: string | null,"courier_id"?: string | null,"created_at"?: string,"customer_id": string,"discount"?: number,"id"?: string,"items"?: NonNullable<Json>,"overdue_paid_until"?: string | null,"package_ref"?: string | null,"paid_at"?: string | null,"picked_up_at"?: string | null,"pickup_window"?: unknown,"promo_code"?: string | null,"ready_at"?: string | null,"reserved_until"?: string | null,"service_fee"?: number,"shop_name"?: string | null,"size": Database["public"]['Enums']["compartment_size"],"source"?: string,"station_id": string,"status"?: Database["public"]['Enums']["order_status"],"total"?: number
                   }
                   Update: {
-                    "base_price"?: number,"code"?: string,"compartment_id"?: string | null,"courier_id"?: string | null,"created_at"?: string,"customer_id"?: string,"discount"?: number,"id"?: string,"items"?: NonNullable<Json>,"package_ref"?: string | null,"paid_at"?: string | null,"picked_up_at"?: string | null,"pickup_window"?: unknown,"promo_code"?: string | null,"ready_at"?: string | null,"reserved_until"?: string | null,"service_fee"?: number,"shop_name"?: string | null,"size"?: Database["public"]['Enums']["compartment_size"],"source"?: string,"station_id"?: string,"status"?: Database["public"]['Enums']["order_status"],"total"?: number
+                    "access_version"?: number,"base_price"?: number,"code"?: string,"compartment_id"?: string | null,"courier_id"?: string | null,"created_at"?: string,"customer_id"?: string,"discount"?: number,"id"?: string,"items"?: NonNullable<Json>,"overdue_paid_until"?: string | null,"package_ref"?: string | null,"paid_at"?: string | null,"picked_up_at"?: string | null,"pickup_window"?: unknown,"promo_code"?: string | null,"ready_at"?: string | null,"reserved_until"?: string | null,"service_fee"?: number,"shop_name"?: string | null,"size"?: Database["public"]['Enums']["compartment_size"],"source"?: string,"station_id"?: string,"status"?: Database["public"]['Enums']["order_status"],"total"?: number
                   }
                   Relationships: [
                     {
@@ -243,14 +243,14 @@ isOneToOne: false
                   ]
                 },"payments": {
                   Row: {
-                    "amount": number,"created_at": string,"id": string,"method": Database["public"]['Enums']["payment_method"],"order_id": string,"status": Database["public"]['Enums']["payment_status"]
+                    "amount": number,"created_at": string,"id": string,"kind": string,"method": Database["public"]['Enums']["payment_method"],"order_id": string,"status": Database["public"]['Enums']["payment_status"]
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount": number,"created_at"?: string,"id"?: string,"method": Database["public"]['Enums']["payment_method"],"order_id": string,"status": Database["public"]['Enums']["payment_status"]
+                    "amount": number,"created_at"?: string,"id"?: string,"kind"?: string,"method": Database["public"]['Enums']["payment_method"],"order_id": string,"status": Database["public"]['Enums']["payment_status"]
                   }
                   Update: {
-                    "amount"?: number,"created_at"?: string,"id"?: string,"method"?: Database["public"]['Enums']["payment_method"],"order_id"?: string,"status"?: Database["public"]['Enums']["payment_status"]
+                    "amount"?: number,"created_at"?: string,"id"?: string,"kind"?: string,"method"?: Database["public"]['Enums']["payment_method"],"order_id"?: string,"status"?: Database["public"]['Enums']["payment_status"]
                   }
                   Relationships: [
                     {
@@ -258,6 +258,26 @@ isOneToOne: false
       columns: ["order_id"]
 isOneToOne: false
       referencedRelation: "orders"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"pin_tickets": {
+                  Row: {
+                    "expires_at": string,"id": string,"ticket_hash": string,"used_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "expires_at": string,"id"?: string,"ticket_hash": string,"used_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "expires_at"?: string,"id"?: string,"ticket_hash"?: string,"used_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "pin_tickets_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     }
                   ]
@@ -277,14 +297,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "address": string | null,"avatar_url": string | null,"created_at": string,"full_name": string | null,"id": string,"language": string,"phone": string | null,"pin_hash": string | null,"role": Database["public"]['Enums']["user_role"],"station_id": string | null
+                    "address": string | null,"avatar_url": string | null,"created_at": string,"full_name": string | null,"id": string,"language": string,"phone": string | null,"pin_failed_attempts": number,"pin_hash": string | null,"pin_locked_until": string | null,"role": Database["public"]['Enums']["user_role"],"station_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"full_name"?: string | null,"id": string,"language"?: string,"phone"?: string | null,"pin_hash"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"station_id"?: string | null
+                    "address"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"full_name"?: string | null,"id": string,"language"?: string,"phone"?: string | null,"pin_failed_attempts"?: number,"pin_hash"?: string | null,"pin_locked_until"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"station_id"?: string | null
                   }
                   Update: {
-                    "address"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"full_name"?: string | null,"id"?: string,"language"?: string,"phone"?: string | null,"pin_hash"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"station_id"?: string | null
+                    "address"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"full_name"?: string | null,"id"?: string,"language"?: string,"phone"?: string | null,"pin_failed_attempts"?: number,"pin_hash"?: string | null,"pin_locked_until"?: string | null,"role"?: Database["public"]['Enums']["user_role"],"station_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -433,7 +453,10 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "_notify":
+            "_consume_pin_ticket":
+{ Args: { "p_ticket": string }; Returns: undefined
+                           },
+"_notify":
 { Args: { "p_body": string,"p_data"?: Json,"p_title": string,"p_type": string,"p_user": string }; Returns: undefined
                            },
 "_require_device":
@@ -441,6 +464,9 @@ isOneToOne: true
                            },
 "_require_role":
 { Args: { "p_roles": (Database["public"]['Enums']["user_role"])[] }; Returns: string
+                           },
+"access_window_end":
+{ Args: { "o": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']> }; Returns: string
                            },
 "admin_unlock":
 { Args: { "p_compartment": string,"p_reason": string }; Returns: string
@@ -451,9 +477,10 @@ isOneToOne: true
 "can_see_order":
 { Args: { "o": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']> }; Returns: boolean
                            },
-"create_order":
-{ Args: { "p_items"?: Json,"p_package_ref": string,"p_pickup_window"?: unknown,"p_promo"?: string,"p_shop_name"?: string,"p_size": Database["public"]['Enums']["compartment_size"],"p_source"?: string,"p_station": string }; Returns: {
-              "base_price": number,
+"cancel_order":
+{ Args: { "p_order": string }; Returns: {
+              "access_version": number,
+"base_price": number,
 "code": string,
 "compartment_id": string | null,
 "courier_id": string | null,
@@ -462,6 +489,41 @@ isOneToOne: true
 "discount": number,
 "id": string,
 "items": NonNullable<Json>,
+"overdue_paid_until": string | null,
+"package_ref": string | null,
+"paid_at": string | null,
+"picked_up_at": string | null,
+"pickup_window": unknown,
+"promo_code": string | null,
+"ready_at": string | null,
+"reserved_until": string | null,
+"service_fee": number,
+"shop_name": string | null,
+"size": Database["public"]['Enums']["compartment_size"],
+"source": string,
+"station_id": string,
+"status": Database["public"]['Enums']["order_status"],
+"total": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"create_order":
+{ Args: { "p_items"?: Json,"p_package_ref": string,"p_pickup_window"?: unknown,"p_promo"?: string,"p_shop_name"?: string,"p_size": Database["public"]['Enums']["compartment_size"],"p_source"?: string,"p_station": string }; Returns: {
+              "access_version": number,
+"base_price": number,
+"code": string,
+"compartment_id": string | null,
+"courier_id": string | null,
+"created_at": string,
+"customer_id": string,
+"discount": number,
+"id": string,
+"items": NonNullable<Json>,
+"overdue_paid_until": string | null,
 "package_ref": string | null,
 "paid_at": string | null,
 "picked_up_at": string | null,
@@ -489,6 +551,9 @@ isOneToOne: true
 "device_heartbeat":
 { Args: { "p_battery": number,"p_solar_watt": number }; Returns: undefined
                            },
+"device_redeem_token":
+{ Args: { "p_token": string }; Returns: Json
+                           },
 "device_report":
 { Args: { "p_compartment": string,"p_payload"?: Json,"p_type": string }; Returns: undefined
                            },
@@ -498,15 +563,25 @@ isOneToOne: true
 "expire_reservations":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"issue_access_token":
+{ Args: { "p_order": string }; Returns: Json
+                           },
 "mark_offline_stations":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "mark_overdue_orders":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"order_access_state":
+{ Args: { "p_order": string }; Returns: Json
+                           },
+"overdue_due":
+{ Args: { "o": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']> }; Returns: Json
+                           },
 "pay_order":
-{ Args: { "p_method": Database["public"]['Enums']["payment_method"],"p_order": string,"p_pin"?: string }; Returns: {
-              "base_price": number,
+{ Args: { "p_method": Database["public"]['Enums']["payment_method"],"p_order": string,"p_pin_ticket"?: string }; Returns: {
+              "access_version": number,
+"base_price": number,
 "code": string,
 "compartment_id": string | null,
 "courier_id": string | null,
@@ -515,6 +590,7 @@ isOneToOne: true
 "discount": number,
 "id": string,
 "items": NonNullable<Json>,
+"overdue_paid_until": string | null,
 "package_ref": string | null,
 "paid_at": string | null,
 "picked_up_at": string | null,
@@ -536,6 +612,9 @@ isOneToOne: true
         isOneToOne: true
         isSetofReturn: false
       } },
+"pay_overdue":
+{ Args: { "p_method": Database["public"]['Enums']["payment_method"],"p_order": string,"p_pin_ticket"?: string }; Returns: Json
+                           },
 "quote_price":
 { Args: { "p_promo"?: string,"p_size": Database["public"]['Enums']["compartment_size"] }; Returns: Json
                            },
@@ -543,7 +622,7 @@ isOneToOne: true
 { Args: { "p_code": string,"p_order"?: string,"p_station": string }; Returns: Json
                            },
 "set_pin":
-{ Args: { "p_old_pin"?: string,"p_pin": string }; Returns: undefined
+{ Args: { "p_pin": string,"p_pin_ticket"?: string }; Returns: undefined
                            },
 "station_availability":
 { Args: { "p_size": Database["public"]['Enums']["compartment_size"] }; Returns: {
@@ -552,6 +631,9 @@ isOneToOne: true
                            },
 "topup_wallet":
 { Args: { "p_amount": number }; Returns: number
+                           },
+"verify_pin":
+{ Args: { "p_pin": string }; Returns: Json
                            }
           }
           Enums: {

@@ -103,7 +103,7 @@ Bagaimana loker tahu scan itu untuk dia: hanya ada satu QR/pemindai per unit (di
 7. App menampilkan layar "Loker #13 terbuka — ambil paket Anda & tutup pintu" dengan status live (pintu terbuka → paket terdeteksi/terambil → pintu terkunci).
 
 **Mode 2 — Show QR (kiosk memindai app)** — sesuai mockup "Your Package is Ready!"
-1. App menampilkan **QR akses** order (token sekali pakai, ditandatangani server, berlaku 5 menit, auto-refresh).
+1. App menampilkan **QR akses** order: token acak yang disimpan server sebagai hash, **berlaku sampai masa simpan (gratis atau yang sudah dibayar) berakhir**, dan dicabut otomatis saat versi akses order naik (setelah biaya overdue dibayar). QR boleh disimpan atau di-share; kiosk tetap menolaknya bila stasiunnya salah, versinya lama, atau masa simpannya habis.
 2. Simulator kiosk memakai **webcam laptop** (atau input manual token untuk fallback) untuk memindai QR.
 3. Server memvalidasi token → kompartemen terbuka → alur selanjutnya sama.
 
@@ -113,9 +113,9 @@ Bagaimana loker tahu scan itu untuk dia: hanya ada satu QR/pemindai per unit (di
 Keputusan 26 Nov 2026: setelah masa simpan gratis habis, **akses diblokir sampai biaya tambahan dibayar**.
 1. Order `ready_for_pickup` yang melewati `free_storage_hours` (default 24 jam) berubah menjadi `overdue`; customer mendapat notifikasi.
 2. Sejak itu **semua QR/akses lama order tersebut tidak berlaku** — termasuk QR Mode 2 yang sudah disimpan/di-screenshot atau di-share, dan `request_unlock` Mode 1. Kiosk menampilkan "Biaya penyimpanan tambahan belum dibayar".
-3. Biaya = `overdue_fee` per blok `overdue_block_hours` yang sudah berjalan (default Rp2.000 per 12 jam), dihitung server saat dibayar.
+3. Biaya = `overdue_fee` per blok `overdue_block_hours` yang sudah berjalan (default Rp2.000 per 12 jam), dihitung server saat dibayar. Bila sisa waktu blok berjalan kurang dari `overdue_min_grace_minutes` (default 30 menit), blok berikutnya ikut ditagih, agar setelah membayar selalu ada minimal 30 menit untuk mengambil paket.
 4. Setelah biaya dibayar (LOKTA Credit + PIN atau e-wallet simulasi), app menerbitkan **QR baru**; order tetap bisa diambil. Bila paket tetap tidak diambil, biaya terus bertambah per blok dan QR baru kembali diblokir sampai blok berikutnya dibayar.
-5. Mekanisme teknis: setiap order punya `access_version`; token Mode 2 memuat versi itu. Pembayaran overdue (dan setiap penerbitan ulang) menaikkan versi, sehingga token lama otomatis ditolak (`access_revoked` / `overdue_fee_unpaid`).
+5. Mekanisme teknis: setiap order punya `access_version`; token Mode 2 memuat versi itu. Pembayaran overdue menaikkan versi, sehingga token lama otomatis ditolak (`access_revoked`); di luar masa simpan semua token ditolak `overdue_fee_unpaid`. Menerbitkan QR baru **tidak** menaikkan versi, supaya QR yang sudah di-share tetap berlaku. Konsekuensinya: QR yang bocor tetap bisa membuka loker sampai masa simpan habis atau biaya overdue dibayar (fitur "cabut QR" belum ada).
 
 ### 6.4 Alur Admin
 - Melihat semua stasiun di peta/daftar dengan indikator: okupansi, online/offline, baterai, suhu, anomali.
@@ -299,7 +299,7 @@ S_keamanan      = 1 − min(1, anomali_30_hari / 5) × (online ? 1 : 0)
 |---|---|
 | Latensi unlock | Scan → pintu terbuka di simulator ≤ 2 detik (p95) pada jaringan normal. |
 | Realtime | Perubahan status order/kompartemen tampil di app ≤ 2 detik. |
-| Keamanan | RLS di semua tabel; QR stasiun rotasi 30 dtk; token akses sekali pakai & bertanda tangan; PIN di-hash; aksi admin diaudit; tidak ada service key di app/web publik. |
+| Keamanan | RLS di semua tabel; QR stasiun rotasi 30 dtk; token akses QR acak 24 byte disimpan sebagai hash, terikat stasiun & versi akses order (tidak hangus saat dipindai; berakhir saat masa simpan habis atau versi naik); PIN di-hash; aksi admin diaudit; tidak ada service key di app/web publik. |
 | Ketersediaan | Simulator menampilkan "offline" bila heartbeat hilang > 45 dtk. |
 | Aksesibilitas | Kontras teks AA, ukuran sentuh ≥ 44 pt, label untuk screen reader. |
 | Bahasa | Bahasa Indonesia (default) & Inggris. |

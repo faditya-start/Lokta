@@ -35,3 +35,26 @@ pnpm --filter @lokta/web build
 5. Centang **Mode otomatis** untuk demo cepat: paket dimasukkan/diambil dan pintu ditutup otomatis setelah ±3,5 detik.
 
 Kode manual berganti tiap 30 detik (kode sebelumnya masih diterima 5 detik); bila langkah 2 gagal `qr_expired`, ambil kode terbaru.
+
+## Demo Mode 2 (QR pelanggan) & overdue
+
+Customer menunjukkan QR dari HP, lalu kiosk memindainya dengan webcam (tombol **Pindai QR pelanggan**). Tanpa HP, tempel isi QR ke kolom **Kode akses** lalu klik **Buka**. Semua SQL di bawah dijalankan di Studio sebagai satu blok, dengan peran customer demo:
+
+```sql
+select set_config('request.jwt.claims', '{"sub":"ac000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
+set local role authenticated;
+-- lalu salah satu perintah di bawah
+```
+
+1. **QR membuka loker yang benar.** Login simulator `device-1@lokta.test` (MRT Fatmawati), lalu jalankan
+   `select public.issue_access_token((select id from orders where code = 'LKT000103')) ->> 'qr';`
+   Tempel hasilnya, maka loker #1 terbuka. Klik **Ambil paket** lalu **Tutup pintu**, dan order menjadi `completed`.
+2. **Stasiun salah.** Tempel QR yang sama di simulator `device-2@lokta.test` (MRT Cipete Raya). Kiosk menampilkan *"Paket ini tidak berada di stasiun ini"*.
+3. **Overdue memblokir QR yang sudah disimpan.** Login `device-2@lokta.test`, terbitkan QR untuk `LKT000104`, lalu (sebagai `postgres`, tanpa `set local role`) mundurkan waktunya:
+   `update orders set ready_at = now() - interval '25 hours' where code = 'LKT000104';`
+   Tempel QR tadi, maka kiosk menampilkan *"Biaya penyimpanan tambahan belum dibayar"*.
+4. **Bayar, QR lama mati, QR baru membuka.** Sebagai customer:
+   `select public.pay_overdue((select id from orders where code = 'LKT000104'), 'lokta_credit', public.verify_pin('123456') ->> 'ticket');`
+   Tempel QR lama, maka kiosk menampilkan *"QR ini sudah tidak berlaku"*. Terbitkan QR baru (seperti langkah 1) dan tempel, maka loker terbuka.
+
+Webcam hanya bisa dipakai di browser biasa yang mengizinkan kamera; bila izin ditolak, kiosk menampilkan *"Izin kamera ditolak — gunakan kode akses"*.

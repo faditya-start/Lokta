@@ -136,3 +136,29 @@ it('remote updates do not override a local opening animation', () => {
   expect(r.state.compartments.c2!.has_parcel).toBe(true);
   expect(r.state.compartments.c2!.status).toBe('occupied');
 });
+
+it('shows a rejection for 5 s, then falls back', () => {
+  const s = reduce(loaded(), { type: 'redeem_rejected', code: 'overdue_fee_unpaid', now: 1000 }).state;
+  expect(s.kiosk).toEqual({ kind: 'rejected', code: 'overdue_fee_unpaid' });
+  expect(reduce(s, { type: 'tick', now: 5999 }).state.kiosk).toEqual({ kind: 'rejected', code: 'overdue_fee_unpaid' });
+  expect(reduce(s, { type: 'tick', now: 6001 }).state.kiosk).toEqual({ kind: 'idle' });
+});
+
+it('offline still wins over a rejection', () => {
+  const s = reduce(loaded(), { type: 'redeem_rejected', code: 'access_revoked', now: 1000 }).state;
+  expect(reduce(s, { type: 'connection', online: false, now: 1100 }).state.kiosk).toEqual({ kind: 'offline' });
+});
+
+it('records free-form log lines', () => {
+  const s = reduce(loaded(), { type: 'log', level: 'error', text: 'QR pelanggan: network', now: 5 }).state;
+  expect(s.log[0]).toEqual({ at: 5, level: 'error', text: 'QR pelanggan: network' });
+});
+
+it('a door opening clears an earlier rejection message', () => {
+  const rejected = reduce(loaded(), { type: 'redeem_rejected', code: 'access_revoked', now: 1000 }).state;
+  const unlocking = reduce(rejected, {
+    type: 'unlock_command', command: { id: 'k9', compartment_id: 'c2', purpose: 'pickup', status: 'pending', created_at: '' }, now: 2000,
+  }).state;
+  const opened = reduce(unlocking, { type: 'door_opened', compartmentId: 'c2', now: 2600 }).state;
+  expect(opened.kiosk).toEqual({ kind: 'open', number: 2, purpose: 'pickup' });
+});

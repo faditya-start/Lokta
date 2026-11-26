@@ -4,6 +4,7 @@ import type {
   DeviceApi,
   DeviceHandlers,
   NonceInfo,
+  RedeemResult,
   SensorEvent,
   StationInfo,
   UnlockCommand,
@@ -18,6 +19,8 @@ export class FakeDeviceApi implements DeviceApi {
   compartments: CompartmentRow[] = [];
   role: 'device' | 'customer' = 'device';
   pending: UnlockCommand[] = [];
+  /** Queued answers for redeemToken; empty → success for compartment #1. */
+  redeemResults: RedeemResult[] = [];
   calls: { method: Method; args: unknown[] }[] = [];
 
   private nonceCounter = 0;
@@ -89,6 +92,11 @@ export class FakeDeviceApi implements DeviceApi {
 
   async report(compartmentId: string, event: SensorEvent) {
     await this.record('report', [compartmentId, event]);
+  }
+
+  async redeemToken(token: string): Promise<RedeemResult> {
+    await this.record('redeemToken', [token]);
+    return this.redeemResults.shift() ?? { ok: true, orderId: 'o1', compartmentNumber: 1 };
   }
 
   async recentPendingCommands(stationId: string, windowMs: number) {
