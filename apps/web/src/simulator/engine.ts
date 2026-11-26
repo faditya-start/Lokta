@@ -126,7 +126,8 @@ function step(state: LockerState, event: LockerEvent): { state: LockerState; eff
         };
       }
       if (c.phase === 'opening') return { state: log(state, now, 'warn', `Loker #${c.number} sedang dibuka`), effects: [] };
-      const next = patch(state, c.id, { phase: 'opening', purpose: event.command.purpose });
+      // a door is opening: an earlier QR refusal no longer describes what is happening
+      const next = { ...patch(state, c.id, { phase: 'opening', purpose: event.command.purpose }), rejected: null };
       return {
         state: log(next, now, 'info', `Perintah buka loker #${c.number} (${PURPOSE_LABEL[event.command.purpose]})`),
         effects: [{

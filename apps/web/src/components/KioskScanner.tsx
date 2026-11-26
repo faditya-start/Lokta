@@ -18,6 +18,8 @@ export function KioskScanner({ onToken, onInvalid, startCamera = startZxingCamer
   const stopRef = useRef<(() => void) | null>(null);
   const lastRef = useRef<{ text: string; at: number } | null>(null);
   const [cameraOn, setCameraOn] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const mounted = useRef(true);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [manual, setManual] = useState('');
 
@@ -44,20 +46,38 @@ export function KioskScanner({ onToken, onInvalid, startCamera = startZxingCamer
     setCameraOn(false);
   };
 
-  useEffect(() => () => stopRef.current?.(), []);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      stopRef.current?.();
+      stopRef.current = null;
+    };
+  }, []);
 
   async function toggleCamera() {
     if (cameraOn) {
       stopCamera();
       return;
     }
+    if (starting) return;
     setCameraError(null);
+    setStarting(true);
     try {
-      stopRef.current = await startCamera(videoRef.current!, handleText);
+      const stop = await startCamera(videoRef.current!, handleText);
+      // unmounted while the camera was starting (e.g. logout during the permission prompt)
+      if (!mounted.current) {
+        stop();
+        return;
+      }
+      stopRef.current = stop;
       setCameraOn(true);
     } catch (error) {
+      if (!mounted.current) return;
       const denied = error instanceof Error && error.name === 'NotAllowedError';
       setCameraError(denied ? copy.scanner.cameraDenied : copy.scanner.cameraFailed);
+    } finally {
+      if (mounted.current) setStarting(false);
     }
   }
 
@@ -75,7 +95,8 @@ export function KioskScanner({ onToken, onInvalid, startCamera = startZxingCamer
         <button
           type="button"
           onClick={toggleCamera}
-          className="rounded-full border border-navy px-3 py-1 text-xs font-semibold text-navy"
+          disabled={starting}
+          className="rounded-full border border-navy px-3 py-1 text-xs font-semibold text-navy disabled:opacity-50"
         >
           {cameraOn ? copy.scanner.cameraStop : copy.scanner.camera}
         </button>

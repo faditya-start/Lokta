@@ -91,14 +91,14 @@ isOneToOne: false
                   ]
                 },"app_config": {
                   Row: {
-                    "free_storage_hours": number,"id": boolean,"overdue_block_hours": number,"overdue_fee": number,"reservation_hold_min": number,"service_fee": number
+                    "free_storage_hours": number,"id": boolean,"overdue_block_hours": number,"overdue_fee": number,"overdue_min_grace_minutes": number,"reservation_hold_min": number,"service_fee": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "free_storage_hours": number,"id"?: boolean,"overdue_block_hours": number,"overdue_fee": number,"reservation_hold_min": number,"service_fee": number
+                    "free_storage_hours": number,"id"?: boolean,"overdue_block_hours": number,"overdue_fee": number,"overdue_min_grace_minutes"?: number,"reservation_hold_min": number,"service_fee": number
                   }
                   Update: {
-                    "free_storage_hours"?: number,"id"?: boolean,"overdue_block_hours"?: number,"overdue_fee"?: number,"reservation_hold_min"?: number,"service_fee"?: number
+                    "free_storage_hours"?: number,"id"?: boolean,"overdue_block_hours"?: number,"overdue_fee"?: number,"overdue_min_grace_minutes"?: number,"reservation_hold_min"?: number,"service_fee"?: number
                   }
                   Relationships: [
                     

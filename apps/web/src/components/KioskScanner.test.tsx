@@ -79,3 +79,30 @@ it('stops the camera when toggled off and on unmount', async () => {
   unmount();
   expect(cam.stop).toHaveBeenCalledTimes(2);
 });
+
+function pendingCamera() {
+  let resolveStart: ((stop: () => void) => void) | null = null;
+  const stop = vi.fn();
+  const start = vi.fn<StartCamera>(() => new Promise((resolve) => (resolveStart = resolve)));
+  return { start, stop, finish: () => act(async () => resolveStart!(stop)) };
+}
+
+it('stops a camera that finishes starting after the scanner unmounted', async () => {
+  const cam = pendingCamera();
+  const { unmount } = setup(cam.start);
+  fireEvent.click(screen.getByRole('button', { name: 'Pindai QR pelanggan' }));
+  unmount(); // e.g. logout while the permission prompt is open
+  await cam.finish();
+  expect(cam.stop).toHaveBeenCalledTimes(1);
+});
+
+it('does not start a second camera while the first is starting', async () => {
+  const cam = pendingCamera();
+  setup(cam.start);
+  const button = screen.getByRole('button', { name: 'Pindai QR pelanggan' });
+  fireEvent.click(button);
+  expect(button).toBeDisabled();
+  fireEvent.click(button);
+  await cam.finish();
+  expect(cam.start).toHaveBeenCalledTimes(1);
+});
