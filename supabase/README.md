@@ -34,9 +34,9 @@ Promo: `LOKTA20` (diskon 20%).
 | Peran | RPC |
 |---|---|
 | Customer | `quote_price`, `create_order`, `cancel_order`, `verify_pin`, `set_pin`, `pay_order`, `topup_wallet`, `station_availability`, `order_access_state`, `issue_access_token` (QR Mode 2), `pay_overdue`, `request_unlock` (Mode 1 cadangan) |
-| Kurir | `request_unlock` |
+| Kurir | `courier_pickup` (ambil dari penjual → `in_transit`), `request_unlock` (Mode 1), `courier_report_problem(order, 'compartment_broken'|'parcel_too_big')` → `{status:'moved', compartment_number, size}` atau `{status:'no_replacement'}` |
 | Admin | `admin_unlock` |
 | Device | `device_rotate_nonce`, `device_heartbeat`, `device_report`, `device_redeem_token` (pindai QR customer) |
 | Cron | `expire_reservations` (tiap menit), `mark_offline_stations` (tiap menit), `mark_overdue_orders` (tiap 10 menit) |
 
-Error bisnis dikirim sebagai `P0001` dengan pesan berupa kode, mis. `no_compartment_available`, `qr_expired`, `no_eligible_order`, `invalid_pin_ticket`, `insufficient_balance`, `reservation_expired`, `forbidden`, dan untuk akses: `overdue_fee_unpaid`, `access_revoked`, `wrong_station`, `invalid_token`, `already_picked_up`, `not_ready`, `nothing_due`.
+Error bisnis dikirim sebagai `P0001` dengan pesan berupa kode, mis. `no_compartment_available`, `qr_expired`, `no_eligible_order`, `invalid_pin_ticket`, `insufficient_balance`, `reservation_expired`, `forbidden`, dan untuk akses: `overdue_fee_unpaid`, `access_revoked`, `wrong_station`, `invalid_token`, `already_picked_up`, `not_ready`, `nothing_due`, dan untuk kurir: `order_taken`, `invalid_kind`.

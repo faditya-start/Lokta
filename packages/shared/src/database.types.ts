@@ -511,6 +511,43 @@ isOneToOne: true
         isOneToOne: true
         isSetofReturn: false
       } },
+"courier_pickup":
+{ Args: { "p_order": string }; Returns: {
+              "access_version": number,
+"base_price": number,
+"code": string,
+"compartment_id": string | null,
+"courier_id": string | null,
+"created_at": string,
+"customer_id": string,
+"discount": number,
+"id": string,
+"items": NonNullable<Json>,
+"overdue_paid_until": string | null,
+"package_ref": string | null,
+"paid_at": string | null,
+"picked_up_at": string | null,
+"pickup_window": unknown,
+"promo_code": string | null,
+"ready_at": string | null,
+"reserved_until": string | null,
+"service_fee": number,
+"shop_name": string | null,
+"size": Database["public"]['Enums']["compartment_size"],
+"source": string,
+"station_id": string,
+"status": Database["public"]['Enums']["order_status"],
+"total": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"courier_report_problem":
+{ Args: { "p_kind": string,"p_note"?: string,"p_order": string }; Returns: Json
+                           },
 "create_order":
 { Args: { "p_items"?: Json,"p_package_ref": string,"p_pickup_window"?: unknown,"p_promo"?: string,"p_shop_name"?: string,"p_size": Database["public"]['Enums']["compartment_size"],"p_source"?: string,"p_station": string }; Returns: {
               "access_version": number,
@@ -637,7 +674,7 @@ isOneToOne: true
                            }
           }
           Enums: {
-            "anomaly_type": "forced_open"|"sensor_error"|"offline"|"low_battery"|"door_left_open"|"overheat","compartment_size": "S"|"M"|"L","compartment_status": "available"|"reserved"|"occupied"|"maintenance","door_state": "locked"|"open","order_status": "pending_payment"|"awaiting_dropoff"|"in_transit"|"ready_for_pickup"|"picked_up"|"completed"|"expired"|"cancelled"|"overdue","payment_method": "lokta_credit"|"dana"|"gopay"|"shopeepay","payment_status": "pending"|"success"|"failed","severity": "low"|"medium"|"high","unlock_status": "pending"|"executed"|"failed","user_role": "customer"|"courier"|"admin"|"device"
+            "anomaly_type": "forced_open"|"sensor_error"|"offline"|"low_battery"|"door_left_open"|"overheat"|"compartment_broken"|"parcel_too_big","compartment_size": "S"|"M"|"L","compartment_status": "available"|"reserved"|"occupied"|"maintenance","door_state": "locked"|"open","order_status": "pending_payment"|"awaiting_dropoff"|"in_transit"|"ready_for_pickup"|"picked_up"|"completed"|"expired"|"cancelled"|"overdue","payment_method": "lokta_credit"|"dana"|"gopay"|"shopeepay","payment_status": "pending"|"success"|"failed","severity": "low"|"medium"|"high","unlock_status": "pending"|"executed"|"failed","user_role": "customer"|"courier"|"admin"|"device"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -757,7 +794,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "anomaly_type": ["forced_open", "sensor_error", "offline", "low_battery", "door_left_open", "overheat"],"compartment_size": ["S", "M", "L"],"compartment_status": ["available", "reserved", "occupied", "maintenance"],"door_state": ["locked", "open"],"order_status": ["pending_payment", "awaiting_dropoff", "in_transit", "ready_for_pickup", "picked_up", "completed", "expired", "cancelled", "overdue"],"payment_method": ["lokta_credit", "dana", "gopay", "shopeepay"],"payment_status": ["pending", "success", "failed"],"severity": ["low", "medium", "high"],"unlock_status": ["pending", "executed", "failed"],"user_role": ["customer", "courier", "admin", "device"]
+            "anomaly_type": ["forced_open", "sensor_error", "offline", "low_battery", "door_left_open", "overheat", "compartment_broken", "parcel_too_big"],"compartment_size": ["S", "M", "L"],"compartment_status": ["available", "reserved", "occupied", "maintenance"],"door_state": ["locked", "open"],"order_status": ["pending_payment", "awaiting_dropoff", "in_transit", "ready_for_pickup", "picked_up", "completed", "expired", "cancelled", "overdue"],"payment_method": ["lokta_credit", "dana", "gopay", "shopeepay"],"payment_status": ["pending", "success", "failed"],"severity": ["low", "medium", "high"],"unlock_status": ["pending", "executed", "failed"],"user_role": ["customer", "courier", "admin", "device"]
           }
         }
 } as const

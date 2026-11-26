@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(6);
+select plan(14);
 
 create temp table ids (name text primary key, id uuid) on commit drop;
 grant select, insert on ids to authenticated;
@@ -50,6 +50,32 @@ select throws_ok($$ select public.courier_pickup('00000000-0000-4000-8000-000000
 select tests.authenticate_as((select id from ids where name = 'a'));
 select throws_ok($$ select public.courier_pickup('00000000-0000-4000-8000-0000000011e3') $$,
                  'P0001', 'forbidden', 'customers cannot pick up');
+
+-- report a problem: order e1 is K1's, in #1 (S)
+select tests.authenticate_as((select id from ids where name = 'k1'));
+select is(public.courier_report_problem('00000000-0000-4000-8000-0000000011e1', 'parcel_too_big') ->> 'size', 'M',
+          'too big -> next size up');
+select tests.clear_auth();
+select is((select c.number from public.orders o join public.compartments c on c.id = o.compartment_id
+           where o.id = '00000000-0000-4000-8000-0000000011e1'), 2, 'moved to #2');
+select is((select status from public.compartments where id = '00000000-0000-4000-8000-0000000011c1'),
+          'available'::public.compartment_status, 'old compartment freed');
+
+-- the order is now in #2 (the only M): reporting it broken finds no other M
+select tests.authenticate_as((select id from ids where name = 'k1'));
+select is(public.courier_report_problem('00000000-0000-4000-8000-0000000011e1', 'compartment_broken') ->> 'status', 'no_replacement',
+          'no other M free -> order unchanged');
+select tests.clear_auth();
+select is((select c.number from public.orders o join public.compartments c on c.id = o.compartment_id
+           where o.id = '00000000-0000-4000-8000-0000000011e1'), 2, 'still #2');
+select is((select status from public.compartments where id = '00000000-0000-4000-8000-0000000011c2'),
+          'maintenance'::public.compartment_status, 'broken compartment taken out of service');
+select is((select count(*)::int from public.anomalies where station_id = '00000000-0000-4000-8000-0000000011a1'
+           and type = 'compartment_broken'), 1, 'anomaly recorded even without a replacement');
+
+select tests.authenticate_as((select id from ids where name = 'k1'));
+select throws_ok($$ select public.courier_report_problem('00000000-0000-4000-8000-0000000011e1', 'bad_kind') $$,
+                 'P0001', 'invalid_kind', 'unknown problem kind');
 
 select * from finish();
 rollback;
