@@ -485,6 +485,9 @@ isOneToOne: true
 "_consume_pin_ticket":
 { Args: { "p_ticket": string }; Returns: undefined
                            },
+"_create_auth_user":
+{ Args: { "p_email": string,"p_full_name": string,"p_password": string,"p_phone": string }; Returns: string
+                           },
 "_notify":
 { Args: { "p_body": string,"p_data"?: Json,"p_title": string,"p_type": string,"p_user": string }; Returns: undefined
                            },
@@ -497,10 +500,21 @@ isOneToOne: true
 "access_window_end":
 { Args: { "o": Omit<Database["public"]['Tables']["orders"]['Row'], Database["public"]['Tables']["orders"]['ComputedFields']> }; Returns: string
                            },
+"admin_accounts":
+{ Args: { "p_role": Database["public"]['Enums']["user_role"] }; Returns: {
+              "active": boolean,"active_tasks": number,"delivered": number,"email": string,"full_name": string,"id": string,"phone": string,"role": Database["public"]['Enums']["user_role"],"station_id": string,"station_name": string
+            }[]
+                           },
+"admin_add_compartments":
+{ Args: { "p_count": number,"p_size": Database["public"]['Enums']["compartment_size"],"p_station": string }; Returns: number
+                           },
 "admin_anomalies":
 { Args: { "p_open_only"?: boolean,"p_station"?: string }; Returns: {
               "compartment_number": number,"created_at": string,"id": string,"note": string,"resolved_at": string,"resolved_by_name": string,"severity": Database["public"]['Enums']["severity"],"station_id": string,"station_name": string,"type": Database["public"]['Enums']["anomaly_type"]
             }[]
+                           },
+"admin_create_account":
+{ Args: { "p_email": string,"p_full_name": string,"p_password": string,"p_phone": string,"p_role": Database["public"]['Enums']["user_role"],"p_station"?: string }; Returns: string
                            },
 "admin_daily_stats":
 { Args: { "p_days"?: number }; Returns: {
@@ -512,6 +526,9 @@ isOneToOne: true
                            },
 "admin_resolve_anomaly":
 { Args: { "p_anomaly": string,"p_note"?: string }; Returns: undefined
+                           },
+"admin_set_account_active":
+{ Args: { "p_active": boolean,"p_user": string }; Returns: undefined
                            },
 "admin_set_maintenance":
 { Args: { "p_compartment": string,"p_on": boolean,"p_reason": string }; Returns: Database["public"]['Enums']["compartment_status"]
@@ -528,6 +545,9 @@ isOneToOne: true
                            },
 "admin_unlock":
 { Args: { "p_compartment": string,"p_reason": string }; Returns: string
+                           },
+"admin_upsert_station":
+{ Args: { "p_address": string,"p_id": string,"p_lat": number,"p_lng": number,"p_name": string,"p_type": string }; Returns: string
                            },
 "auth_role":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["user_role"]

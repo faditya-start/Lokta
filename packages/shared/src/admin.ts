@@ -101,3 +101,32 @@ export const ANOMALY_TYPE_LABEL: Record<AnomalyType, { id: string; en: string }>
   compartment_broken: { id: 'Kompartemen rusak', en: 'Compartment broken' },
   parcel_too_big: { id: 'Paket tidak muat', en: 'Parcel too big' },
 };
+
+/** admin_accounts() */
+export type AdminAccount = {
+  id: string;
+  full_name: string | null;
+  phone: string | null;
+  email: string;
+  role: UserRole;
+  station_id: string | null;
+  station_name: string | null;
+  active: boolean;
+  active_tasks: number;
+  delivered: number;
+};
+
+/** admin_upsert_station(); id null creates a station */
+export type AdminStationInput = { id: string | null; name: string; type: string; address: string | null; lat: number; lng: number };
+
+/** admin_create_account() */
+export type AdminAccountInput = {
+  email: string;
+  password: string;
+  fullName: string;
+  phone: string;
+  role: 'courier' | 'device';
+  stationId: string | null;
+};
+
+export const STATION_TYPES = ['mrt', 'krl', 'lrt', 'apartment', 'office', 'campus'] as const;
