@@ -13,6 +13,7 @@ import { ErrorText } from '../../../components/ErrorText';
 import { OrderCard } from '../../../components/OrderCard';
 import { Screen } from '../../../components/Screen';
 import { TextField } from '../../../components/TextField';
+import { SavedQrList } from '../../../features/access/SavedQrList';
 import { useUnlockStatus } from '../../../features/scan/useUnlockStatus';
 import { useT } from '../../../i18n';
 import { getApi } from '../../../lib/apiInstance';
@@ -107,6 +108,7 @@ export default function Scan() {
 
       {mode === 'my_qr' && (
         <>
+          {orders.isError && <SavedQrList onOpen={(orderId) => router.push(`/qr/${orderId}`)} />}
           {orders.isSuccess && ready.length === 0 && <Text style={styles.muted}>{t('scan.no_ready')}</Text>}
           {ready.map((o) => (
             <OrderCard key={o.id} order={o} onPress={() => router.push(`/order/${o.id}`)} onShowQr={() => router.push(`/qr/${o.id}`)} />

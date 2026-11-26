@@ -6,6 +6,7 @@ import { Button } from '../../components/Button';
 import { ErrorText } from '../../components/ErrorText';
 import { Screen } from '../../components/Screen';
 import { TextField } from '../../components/TextField';
+import { SavedQrList } from '../../features/access/SavedQrList';
 import { useT } from '../../i18n';
 import { getApi } from '../../lib/apiInstance';
 import { theme } from '../../theme';
@@ -56,6 +57,7 @@ export default function Login() {
       <Pressable accessibilityRole="link" onPress={() => router.push('/register')}>
         <Text style={styles.link}>{t('auth.to_register')}</Text>
       </Pressable>
+      <SavedQrList onOpen={(orderId) => router.push({ pathname: '/saved-qr/[id]', params: { id: orderId } })} />
     </Screen>
   );
 }

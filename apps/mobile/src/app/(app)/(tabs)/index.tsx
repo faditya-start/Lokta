@@ -7,6 +7,7 @@ import { Button } from '../../../components/Button';
 import { Card, SectionTitle } from '../../../components/Card';
 import { OrderCard } from '../../../components/OrderCard';
 import { Screen } from '../../../components/Screen';
+import { SavedQrList } from '../../../features/access/SavedQrList';
 import { DEFAULT_LOCATION } from '../../../features/stations/location';
 import { useT } from '../../../i18n';
 import { getApi } from '../../../lib/apiInstance';
@@ -50,8 +51,10 @@ export default function Home() {
         <Text style={styles.balance}>{balance.data === undefined ? '…' : formatRupiah(balance.data)}</Text>
       </Card>
 
+      {orders.isError && <SavedQrList onOpen={(orderId) => router.push(`/qr/${orderId}`)} />}
+
       <SectionTitle>{t('home.active_parcels')}</SectionTitle>
-      {active.length === 0 && <Text style={styles.muted}>{t('home.no_active')}</Text>}
+      {orders.isSuccess && active.length === 0 && <Text style={styles.muted}>{t('home.no_active')}</Text>}
       {active.map((o) => (
         <OrderCard key={o.id} order={o} onPress={() => router.push(`/order/${o.id}`)} onShowQr={() => router.push(`/qr/${o.id}`)} />
       ))}

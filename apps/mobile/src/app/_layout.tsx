@@ -40,6 +40,8 @@ export default function RootLayout() {
         <Stack.Protected guard={!signedIn} redirectTo="/">
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
+        {/* works signed in or out: saved QRs must open even when the session cannot be restored offline */}
+        <Stack.Screen name="saved-qr/[id]" />
       </Stack>
     </QueryClientProvider>
   );

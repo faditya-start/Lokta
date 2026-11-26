@@ -129,6 +129,11 @@ export const id = {
   'qr.renew_offline': 'QR tersimpan sudah tidak berlaku. Sambungkan internet untuk mendapatkan QR baru.',
   'qr.offline_no_cache': 'Tidak ada koneksi dan belum ada QR tersimpan. Buka halaman ini sekali saat online.',
 
+  'saved.title': 'QR tersimpan di perangkat ini',
+  'saved.hint': 'Bisa dibuka tanpa koneksi internet',
+  'saved.locker': 'Loker #{n}',
+  'saved.missing': 'QR ini sudah tidak tersimpan atau sudah kedaluwarsa',
+
   'overdue.title': 'Biaya Penyimpanan',
   'overdue.explain': 'Paket melewati masa simpan gratis 24 jam. Bayar biaya tambahan untuk mendapatkan QR baru.',
 
