@@ -36,6 +36,7 @@ export const en: Record<TKey, string> = {
   'courier.navigate': 'Navigate',
   'courier.start_station': 'Start at station',
   'courier.picked_up': 'Picked up from seller',
+  'courier.take_over': 'Take this task',
   'courier.parcel_line': '{size} · Locker #{number}',
 
   'courier.scan_kiosk': 'Scan the QR on the kiosk screen to start',

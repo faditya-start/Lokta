@@ -66,6 +66,9 @@ function TaskRow({ task, busy, onPickup }: { task: CourierTask; busy: boolean; o
         <StatusBadge status={task.status} />
       </View>
       {task.status === 'awaiting_dropoff' && <Button title={t('courier.picked_up')} onPress={onPickup} busy={busy} />}
+      {task.status === 'in_transit' && task.courier_id === null && (
+        <Button title={t('courier.take_over')} variant="outline" onPress={onPickup} busy={busy} />
+      )}
     </View>
   );
 }

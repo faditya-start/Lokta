@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(20);
+select plan(24);
 
 create temp table ids (name text primary key, id uuid) on commit drop;
 grant select, insert on ids to authenticated;
@@ -59,7 +59,23 @@ select is((select count(*)::int from public.order_events where order_id = (selec
 select tests.authenticate_as((select id from ids where name = 'b'));
 select throws_ok(format('select public.ecommerce_advance(%L)', (select id from ids where name = 'o')), 'P0001', 'forbidden', 'another customer refused');
 
--- a courier can still drop it without a seller pickup
+-- a courier claims the parcel at the hub, so the customer can follow them
+select tests.authenticate_as((select id from ids where name = 'k'));
+select is((public.courier_pickup((select id from ids where name = 'o'))).status, 'in_transit'::public.order_status,
+          'an unclaimed in-transit parcel can be claimed, status unchanged');
+select tests.clear_auth();
+select is((select courier_id from public.orders where id = (select id from ids where name = 'o')),
+          (select id from ids where name = 'k'), 'now carried by this courier');
+select tests.authenticate_as((select id from ids where name = 'k'));
+select public.courier_update_location(-6.27, 106.80);
+select tests.authenticate_as((select id from ids where name = 'a'));
+select ok(jsonb_typeof(public.order_tracking((select id from ids where name = 'o')) -> 'courier') = 'object',
+          'the customer sees the courier once claimed');
+select tests.authenticate_as((select id from ids where name = 'k'));
+select throws_ok(format('select public.courier_pickup(%L)', (select id from ids where name = 'o')), 'P0001', 'invalid_status',
+                 'claiming it twice is refused');
+
+-- the courier drops it
 select tests.authenticate_as((select id from ids where name = 'k'));
 select is(public.request_unlock('00000000-0000-4000-8000-0000000018a1', 'abcabcabcabcabca', (select id from ids where name = 'o')) ->> 'status',
           'unlocking', 'courier drops the shop parcel');

@@ -33,6 +33,7 @@ export const id = {
   'courier.navigate': 'Navigasi',
   'courier.start_station': 'Mulai di stasiun',
   'courier.picked_up': 'Sudah diambil dari penjual',
+  'courier.take_over': 'Ambil tugas ini',
   'courier.parcel_line': '{size} · Loker #{number}',
 
   'courier.scan_kiosk': 'Pindai QR di layar kiosk untuk mulai',

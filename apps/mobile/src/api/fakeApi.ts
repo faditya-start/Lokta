@@ -467,6 +467,11 @@ export class FakeLoktaApi implements LoktaApi {
     const o = this.ownOrder(orderId);
     const c = this.couriers.get(orderId) ?? null;
     if (c !== null && c !== this.courierId) throw new LoktaApiError('order_taken');
+    if (o.status === 'in_transit' && c === null) {
+      // already on its way (shop journey): taken over from the hub, status unchanged
+      this.couriers.set(orderId, this.courierId);
+      return;
+    }
     if (o.status !== 'awaiting_dropoff') throw new LoktaApiError('invalid_status');
     this.couriers.set(orderId, this.courierId);
     o.status = 'in_transit';

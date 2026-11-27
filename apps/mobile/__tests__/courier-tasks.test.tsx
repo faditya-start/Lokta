@@ -63,3 +63,13 @@ it('the courier profile shows name and phone with language and logout', async ()
   expect(screen.getByRole('button', { name: 'English' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Keluar' })).toBeTruthy();
 });
+
+it('an unclaimed parcel already in transit can be taken over', async () => {
+  const api = courier();
+  await renderRouter('./src/app', { initialUrl: '/tasks' });
+  // LKT000102 is in transit with no courier (e.g. a shop parcel at the hub)
+  await fireEvent.press(await screen.findByRole('button', { name: 'Ambil tugas ini' }));
+  await waitFor(() => expect(api.calls.some((c) => c.method === 'courierPickup' && c.args[0] === 'o-LKT000102')).toBe(true));
+  await waitFor(() => expect(screen.queryByRole('button', { name: 'Ambil tugas ini' })).toBeNull());
+  expect(api.couriers.get('o-LKT000102')).toBe(api.courierId);
+});
