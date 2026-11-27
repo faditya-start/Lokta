@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(28);
+select plan(33);
 
 create temp table ids (name text primary key, id uuid) on commit drop;
 grant select, insert, update on ids to authenticated;
@@ -61,10 +61,18 @@ select lives_ok($$ select public.admin_create_account('dev-gap@test.local', 'rah
 select throws_ok($$ select public.admin_create_account('dev-gap2@test.local', 'rahasia123', 'X', null, 'device',
                                                        '00000000-0000-4000-8000-0000000016a1') $$, 'P0001', 'station_has_device', 'one device per station');
 
--- enable / disable
+-- enable / disable: an open session must stop working at once, not when its token expires
+select tests.clear_auth();
+insert into auth.sessions (id, user_id) values (gen_random_uuid(), (select id from ids where name = 'new'));
+select tests.authenticate_as((select id from ids where name = 'admin'));
 select lives_ok(format('select public.admin_set_account_active(%L, false)', (select id from ids where name = 'new')), 'disable');
 select tests.clear_auth();
 select is((select banned_until from auth.users where id = (select id from ids where name = 'new')), 'infinity'::timestamptz, 'banned');
+select is((select count(*)::int from auth.sessions where user_id = (select id from ids where name = 'new')), 0, 'sessions revoked');
+select tests.authenticate_as((select id from ids where name = 'new'));
+select ok(public.auth_role() is null, 'a still-valid token of a disabled account has no role');
+select throws_ok(format('select public.courier_pickup(%L)', (select id from public.orders where code = 'LKT000101')),
+                 'P0001', 'forbidden', 'a disabled courier cannot act with an old token');
 select tests.authenticate_as((select id from ids where name = 'admin'));
 select throws_ok(format('select public.admin_set_account_active(%L, false)', (select id from ids where name = 'cust')),
                  'P0001', 'forbidden', 'customers cannot be disabled here');
@@ -73,6 +81,10 @@ select throws_ok(format('select public.admin_set_account_active(%L, false)', (se
 select ok((select delivered >= 1 and active from public.admin_accounts('courier') where id = 'ac000000-0000-4000-8000-000000000002'),
           'seed courier listed with deliveries');
 select is((select active from public.admin_accounts('courier') where id = (select id from ids where name = 'new')), false, 'disabled shown');
+select lives_ok(format('select public.admin_set_account_active(%L, true)', (select id from ids where name = 'new')), 'enable');
+select tests.authenticate_as((select id from ids where name = 'new'));
+select is(public.auth_role(), 'courier'::public.user_role, 're-enabled account has its role back');
+select tests.authenticate_as((select id from ids where name = 'admin'));
 
 -- non-admins and the internal helper
 select tests.authenticate_as((select id from ids where name = 'kur'));
