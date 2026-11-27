@@ -1,4 +1,4 @@
-import type { AdminAnomaly, AdminCompartment, AdminStation, AdminSummary, CompartmentSize, OrderStatus, StationStats } from '@lokta/shared';
+import type { AdminAnomaly, AdminCompartment, AdminStation, AdminSummary, CompartmentSize, OrderStatus, OrderTracking, StationStats } from '@lokta/shared';
 
 export type Profile = {
   id: string;
@@ -167,6 +167,8 @@ export interface LoktaApi {
   courierHistory(): Promise<OrderSummary[]>;
   courierPickup(orderId: string): Promise<void>;
   reportProblem(orderId: string, kind: ProblemKind, note?: string): Promise<ProblemResult>;
+  /** Live tracking (TRK-3/6): route, courier position while in transit, locker temperature once stored. */
+  orderTracking(orderId: string): Promise<OrderTracking>;
   /** Live tracking (KUR-5): the courier's latest position. */
   courierUpdateLocation(lat: number, lng: number, accuracy?: number): Promise<void>;
 

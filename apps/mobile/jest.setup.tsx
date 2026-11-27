@@ -3,7 +3,8 @@ jest.mock('react-native-maps', () => {
   const { View } = jest.requireActual('react-native');
   const MapView = ({ children }: { children?: unknown }) => children ?? null;
   const Marker = () => null;
-  return { __esModule: true, default: MapView, Marker, PROVIDER_GOOGLE: 'google', View };
+  const Polyline = () => null;
+  return { __esModule: true, default: MapView, Marker, Polyline, PROVIDER_GOOGLE: 'google', View };
 });
 
 jest.mock('expo-notifications', () => ({

@@ -103,6 +103,13 @@ export const id = {
   'courier.location_allow': 'Izinkan lokasi',
   'courier.location_unavailable': 'Lokasi tidak tersedia di perangkat ini',
 
+  'tracking.title': 'Lacak paket',
+  'tracking.eta': 'Kurir ±{minutes} menit lagi ke {station}',
+  'tracking.no_courier': 'Posisi kurir belum tersedia',
+  'tracking.map_label': 'Peta rute paket',
+  'tracking.courier': 'Kurir',
+  'tracking.locker_temp': 'Suhu loker #{number}: {temp}',
+
   'profile.title': 'Profil',
   'profile.save': 'Simpan',
   'profile.saved': 'Profil tersimpan',

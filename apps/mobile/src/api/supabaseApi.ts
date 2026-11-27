@@ -1,4 +1,4 @@
-import type { AdminAnomaly, AdminCompartment, AdminStation, AdminSummary, CompartmentSize } from '@lokta/shared';
+import type { AdminAnomaly, AdminCompartment, AdminStation, AdminSummary, CompartmentSize, OrderTracking } from '@lokta/shared';
 import type { LoktaClient } from '../lib/supabase';
 import {
   LoktaApiError,
@@ -224,6 +224,8 @@ export function createSupabaseLoktaApi(client: LoktaClient): LoktaApi {
 
     reportProblem: (orderId, kind, note) =>
       rpc<ProblemResult>('courier_report_problem', { p_order: orderId, p_kind: kind, p_note: note ?? null }),
+
+    orderTracking: (orderId) => rpc<OrderTracking>('order_tracking', { p_order: orderId }),
 
     async courierUpdateLocation(lat, lng, accuracy) {
       await rpc('courier_update_location', { p_lat: lat, p_lng: lng, p_accuracy: accuracy ?? null });

@@ -106,6 +106,13 @@ export const en: Record<TKey, string> = {
   'courier.location_allow': 'Allow location',
   'courier.location_unavailable': 'Location is not available on this device',
 
+  'tracking.title': 'Track parcel',
+  'tracking.eta': 'Courier about {minutes} min from {station}',
+  'tracking.no_courier': 'Courier position not available yet',
+  'tracking.map_label': 'Parcel route map',
+  'tracking.courier': 'Courier',
+  'tracking.locker_temp': 'Locker #{number} temperature: {temp}',
+
   'profile.title': 'Profile',
   'profile.save': 'Save',
   'profile.saved': 'Profile saved',

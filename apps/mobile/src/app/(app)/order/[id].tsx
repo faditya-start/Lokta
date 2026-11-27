@@ -7,6 +7,7 @@ import { Card, SectionTitle } from '../../../components/Card';
 import { ErrorText } from '../../../components/ErrorText';
 import { Screen } from '../../../components/Screen';
 import { StatusBadge } from '../../../components/StatusBadge';
+import { lockerTemperatureText, TrackingCard } from '../../../features/tracking/TrackingCard';
 import { getLanguage, useT } from '../../../i18n';
 import { getApi } from '../../../lib/apiInstance';
 import { formatDateTime, formatRupiah } from '../../../lib/format';
@@ -20,6 +21,15 @@ export default function OrderDetail() {
   const order = useQuery({ queryKey: ['order', id], queryFn: () => api.getOrder(id) });
   const events = useQuery({ queryKey: ['orderEvents', id], queryFn: () => api.orderEvents(id) });
   const o = order.data;
+  const traveling = o?.status === 'awaiting_dropoff' || o?.status === 'in_transit';
+  const stored = o?.status === 'ready_for_pickup' || o?.status === 'overdue';
+  const tracking = useQuery({
+    queryKey: ['tracking', id],
+    queryFn: () => api.orderTracking(id),
+    enabled: traveling || stored,
+    // the courier's position is not pushed to the customer: poll while it moves
+    refetchInterval: o?.status === 'in_transit' ? 15_000 : false,
+  });
   const lang = getLanguage();
 
   return (
@@ -68,6 +78,12 @@ export default function OrderDetail() {
           {o.status === 'overdue' && <Button title={t('order.pay_storage')} variant="danger" onPress={() => router.push(`/overdue/${o.id}`)} />}
           {o.status === 'pending_payment' && <Button title={t('orders.continue_pay')} onPress={() => router.push(`/pay/${o.id}`)} />}
           {(o.status === 'awaiting_dropoff' || o.status === 'in_transit') && <Text style={styles.info}>{t('order.waiting_courier')}</Text>}
+
+          {tracking.error && <ErrorText message={errorMessage(tracking.error)} />}
+          {tracking.data && traveling && <TrackingCard tracking={tracking.data} />}
+          {tracking.data && lockerTemperatureText(t, tracking.data) && (
+            <Text style={styles.info}>{lockerTemperatureText(t, tracking.data)}</Text>
+          )}
 
           <SectionTitle>{t('order.history')}</SectionTitle>
           {[...(events.data ?? [])].reverse().map((e, i) => (
