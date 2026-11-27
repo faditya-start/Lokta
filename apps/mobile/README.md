@@ -1,6 +1,6 @@
-# LOKTA — App Mobile Customer & Kurir (`@lokta/mobile`)
+# LOKTA — App Mobile Customer, Kurir & Admin (`@lokta/mobile`)
 
-App Expo (SDK 58, Expo Router). Mode dipilih dari role akun: customer, kurir, atau ditolak (admin memakai dashboard web, akun perangkat memakai simulator).
+App Expo (SDK 58, Expo Router). Mode dipilih dari role akun: customer, kurir, admin, atau ditolak (akun perangkat memakai simulator).
 
 Untuk customer:
 - daftar/masuk;
@@ -18,6 +18,10 @@ Untuk kurir (lihat [Mode kurir](#mode-kurir)):
 - **sesi stasiun**: sekali pindai kiosk, lalu buka loker satu per satu untuk beberapa paket;
 - **Laporkan masalah**: kompartemen rusak atau paket tidak muat, dan paket dipindah ke loker lain;
 - **Riwayat** dan Profil.
+
+Untuk admin (mode ringkas; dashboard lengkap ada di web, lihat `apps/web/README.md`):
+- **Ringkasan**: stasiun online, okupansi, order aktif, anomali terbuka, dan daftar anomali dengan **Selesaikan**. Notifikasi anomali kritis memperbarui layar ini.
+- **Stasiun** → grid kompartemen → ketuk loker → **Remote unlock** atau **Set/Akhiri maintenance**, keduanya wajib alasan.
 
 ## Menjalankan
 
@@ -42,6 +46,7 @@ Notifikasi push jarak jauh membutuhkan akun/proyek EAS milik Anda dan belum term
 
 - Customer: `customer@lokta.test`, password `lokta-demo-123`, PIN LOKTA Credit `123456`, saldo Rp150.000.
 - Kurir: `courier@lokta.test`, password `lokta-demo-123`.
+- Admin: `admin@lokta.test`, password `lokta-demo-123`.
 
 Daftar akun lengkap ada di `supabase/README.md`.
 
