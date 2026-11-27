@@ -35,12 +35,16 @@ export class FakeShopApi implements ShopApi {
     if (e) throw e;
   }
 
+  signedIn = false;
+
   async signIn(email: string, password: string) {
     await this.call('signIn', [email, password]);
+    this.signedIn = true;
   }
 
   async signOut() {
     await this.call('signOut', []);
+    this.signedIn = false;
   }
 
   async currentRole() {
@@ -50,6 +54,8 @@ export class FakeShopApi implements ShopApi {
 
   async stations(size: CompartmentSize) {
     await this.call('stations', [size]);
+    // like station_availability: granted to signed-in users only
+    if (!this.signedIn) throw new ShopApiError('forbidden');
     return this.stationRows.map((s) => ({ ...s }));
   }
 

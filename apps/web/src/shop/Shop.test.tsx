@@ -17,11 +17,26 @@ async function toCheckout(user: ReturnType<typeof userEvent.setup>, items = 2) {
   await screen.findByRole('heading', { name: 'Checkout' });
 }
 
-async function pay(user: ReturnType<typeof userEvent.setup>, email = 'customer@lokta.test') {
+/** Checkout asks for the LOKTA account first: stations are only visible to signed-in users. */
+async function signIn(user: ReturnType<typeof userEvent.setup>, email = 'customer@lokta.test') {
   await user.type(screen.getByLabelText('Email akun LOKTA'), email);
   await user.type(screen.getByLabelText('Password'), 'secret');
-  await user.click(screen.getByRole('button', { name: 'Bayar & pesan' }));
+  await user.click(screen.getByRole('button', { name: 'Masuk' }));
 }
+
+async function pay(user: ReturnType<typeof userEvent.setup>) {
+  await signIn(user);
+  await user.click(await screen.findByRole('button', { name: 'Bayar & pesan' }));
+}
+
+it('stations load only after signing in, as the server requires', async () => {
+  const { api, user } = setup();
+  await toCheckout(user, 1);
+  expect(screen.queryAllByRole('radio')).toHaveLength(0);
+  expect(api.calls.some((c) => c.method === 'stations')).toBe(false);
+  await signIn(user);
+  expect((await screen.findAllByRole('radio')).length).toBeGreaterThan(0);
+});
 
 it('the catalog shows the shop and its products', async () => {
   setup();
@@ -32,6 +47,7 @@ it('the catalog shows the shop and its products', async () => {
 it('two items ship as a medium parcel, with the AI pick first and offline stations disabled', async () => {
   const { user } = setup();
   await toCheckout(user, 2);
+  await signIn(user);
   expect(screen.getByText('Ukuran paket: Sedang (M)')).toBeInTheDocument();
   expect(screen.getByText('LOKTA Station Pickup')).toBeInTheDocument();
   const options = await screen.findAllByRole('radio');
@@ -44,9 +60,9 @@ it('a courier account cannot check out', async () => {
   api.role = 'courier';
   const { user } = setup(api);
   await toCheckout(user);
-  await pay(user, 'courier@lokta.test');
+  await signIn(user, 'courier@lokta.test');
   expect(await screen.findByRole('alert')).toHaveTextContent('Gunakan akun customer LOKTA');
-  expect(api.calls.some((c) => c.method === 'checkout')).toBe(false);
+  expect(api.calls.some((c) => c.method === 'stations' || c.method === 'checkout')).toBe(false);
 });
 
 it('paying places the order and shows its code', async () => {

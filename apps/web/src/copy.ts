@@ -62,6 +62,8 @@ export const copy = {
     available: (n: number, total: number) => `${n}/${total} loker tersedia`,
     distance: (km: number) => `${km.toLocaleString('id-ID', { maximumFractionDigits: 1 })} km`,
     account: 'Akun LOKTA penerima',
+    accountHint: 'Masuk dengan akun LOKTA penerima paket untuk memilih stasiun.',
+    signIn: 'Masuk',
     email: 'Email akun LOKTA',
     password: 'Password',
     pay: 'Bayar & pesan',
