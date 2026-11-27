@@ -36,6 +36,7 @@ export const en: Record<TKey, string> = {
   'courier.navigate': 'Navigate',
   'courier.start_station': 'Start at station',
   'courier.picked_up': 'Picked up from seller',
+  'courier.take_over': 'Take this task',
   'courier.parcel_line': '{size} · Locker #{number}',
 
   'courier.scan_kiosk': 'Scan the QR on the kiosk screen to start',
@@ -100,6 +101,20 @@ export const en: Record<TKey, string> = {
   'errors.compartment_in_use': 'This locker is in use by an order',
   'errors.already_resolved': 'This anomaly is already resolved',
   'errors.not_found': 'Not found',
+
+  'courier.location_sharing': 'Your location is shared with recipients',
+  'courier.location_denied': 'Location not shared',
+  'courier.location_allow': 'Allow location',
+  'courier.location_blocked': 'Location is blocked — turn it on in Settings',
+  'courier.location_settings': 'Open Settings',
+  'courier.location_unavailable': 'Location is not available on this device',
+
+  'tracking.title': 'Track parcel',
+  'tracking.eta': 'Courier about {minutes} min from {station}',
+  'tracking.no_courier': 'Courier position not available yet',
+  'tracking.map_label': 'Parcel route map',
+  'tracking.courier': 'Courier',
+  'tracking.locker_temp': 'Locker #{number} temperature: {temp}',
 
   'profile.title': 'Profile',
   'profile.save': 'Save',

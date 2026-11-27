@@ -9,6 +9,7 @@ import { ErrorText } from '../../../components/ErrorText';
 import { Screen } from '../../../components/Screen';
 import { StatusBadge } from '../../../components/StatusBadge';
 import { directionsUrl, groupTasksByStation, sizeSummary } from '../../../features/courier/groupTasks';
+import { useLocationStatus } from '../../../features/courier/useLocationReporting';
 import { useT } from '../../../i18n';
 import { getApi } from '../../../lib/apiInstance';
 import { theme } from '../../../theme';
@@ -28,6 +29,7 @@ export default function Tasks() {
 
   return (
     <Screen title={t('tabs.tasks')}>
+      <LocationNote />
       <ErrorText message={tasks.error ? errorMessage(tasks.error) : pickup.error ? errorMessage(pickup.error) : null} />
       {tasks.isSuccess && groups.length === 0 && <Text style={styles.muted}>{t('courier.empty')}</Text>}
       {groups.map((g) => (
@@ -64,11 +66,34 @@ function TaskRow({ task, busy, onPickup }: { task: CourierTask; busy: boolean; o
         <StatusBadge status={task.status} />
       </View>
       {task.status === 'awaiting_dropoff' && <Button title={t('courier.picked_up')} onPress={onPickup} busy={busy} />}
+      {task.status === 'in_transit' && task.courier_id === null && (
+        <Button title={t('courier.take_over')} variant="outline" onPress={onPickup} busy={busy} />
+      )}
+    </View>
+  );
+}
+
+function LocationNote() {
+  const t = useT();
+  const { status, requestPermission } = useLocationStatus();
+  if (status === 'off') return null;
+  if (status === 'sharing') return <Text style={styles.locationOk}>{t('courier.location_sharing')}</Text>;
+  return (
+    <View style={styles.locationWarn}>
+      <Text style={styles.locationWarnText}>
+        {status === 'denied' ? t('courier.location_denied') : status === 'blocked' ? t('courier.location_blocked') : t('courier.location_unavailable')}
+      </Text>
+      {status === 'denied' && <Button title={t('courier.location_allow')} variant="outline" onPress={() => void requestPermission()} />}
+      {/* the system will not prompt again: asking would be a dead button */}
+      {status === 'blocked' && <Button title={t('courier.location_settings')} variant="outline" onPress={() => void Linking.openSettings()} />}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  locationOk: { color: theme.colors.success, fontWeight: '600' },
+  locationWarn: { gap: 8 },
+  locationWarnText: { color: theme.colors.warning, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   grow: { flex: 1 },
   title: { fontSize: 16, fontWeight: '700', color: theme.colors.text },

@@ -1,4 +1,4 @@
-import type { AdminAnomaly, AdminCompartment, AdminStation, AdminSummary, CompartmentSize, OrderStatus } from '@lokta/shared';
+import type { AdminAnomaly, AdminCompartment, AdminStation, AdminSummary, CompartmentSize, OrderStatus, OrderTracking } from '@lokta/shared';
 import {
   LoktaApiError,
   type AccessState,
@@ -467,6 +467,11 @@ export class FakeLoktaApi implements LoktaApi {
     const o = this.ownOrder(orderId);
     const c = this.couriers.get(orderId) ?? null;
     if (c !== null && c !== this.courierId) throw new LoktaApiError('order_taken');
+    if (o.status === 'in_transit' && c === null) {
+      // already on its way (shop journey): taken over from the hub, status unchanged
+      this.couriers.set(orderId, this.courierId);
+      return;
+    }
     if (o.status !== 'awaiting_dropoff') throw new LoktaApiError('invalid_status');
     this.couriers.set(orderId, this.courierId);
     o.status = 'in_transit';
@@ -484,6 +489,32 @@ export class FakeLoktaApi implements LoktaApi {
     o.compartment = { number: 13 };
     this.couriers.set(orderId, this.couriers.get(orderId) ?? this.courierId);
     return { status: 'moved', compartment_number: 13, size: next, previous_number: previous };
+  }
+
+  lastCourierLocation: { lat: number; lng: number; accuracy?: number } | null = null;
+  /** order id → journey waypoints with coordinates */
+  waypoints = new Map<string, OrderTracking['waypoints']>();
+  /** order id → courier position (shown only while in transit) */
+  courierPositions = new Map<string, NonNullable<OrderTracking['courier']>>();
+  /** order id → compartment temperature */
+  lockerTemperatures = new Map<string, number>();
+
+  async orderTracking(orderId: string): Promise<OrderTracking> {
+    await this.call('orderTracking', [orderId]);
+    const o = this.ownOrder(orderId);
+    const stored = o.status === 'ready_for_pickup' || o.status === 'overdue';
+    return {
+      status: o.status,
+      station: this.stationOf(o.station.id),
+      waypoints: [...(this.waypoints.get(orderId) ?? [])],
+      courier: o.status === 'in_transit' ? (this.courierPositions.get(orderId) ?? null) : null,
+      compartment: stored && o.compartment ? { number: o.compartment.number, temperature_c: this.lockerTemperatures.get(orderId) ?? null } : null,
+    };
+  }
+
+  async courierUpdateLocation(lat: number, lng: number, accuracy?: number) {
+    await this.call('courierUpdateLocation', [lat, lng, accuracy]);
+    this.lastCourierLocation = accuracy === undefined ? { lat, lng } : { lat, lng, accuracy };
   }
 
   // ---------- admin ----------

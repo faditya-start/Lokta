@@ -33,6 +33,7 @@ export const id = {
   'courier.navigate': 'Navigasi',
   'courier.start_station': 'Mulai di stasiun',
   'courier.picked_up': 'Sudah diambil dari penjual',
+  'courier.take_over': 'Ambil tugas ini',
   'courier.parcel_line': '{size} · Loker #{number}',
 
   'courier.scan_kiosk': 'Pindai QR di layar kiosk untuk mulai',
@@ -97,6 +98,20 @@ export const id = {
   'errors.compartment_in_use': 'Loker sedang dipakai order',
   'errors.already_resolved': 'Anomali ini sudah diselesaikan',
   'errors.not_found': 'Data tidak ditemukan',
+
+  'courier.location_sharing': 'Lokasi dibagikan ke penerima',
+  'courier.location_denied': 'Lokasi tidak dibagikan',
+  'courier.location_allow': 'Izinkan lokasi',
+  'courier.location_blocked': 'Lokasi diblokir — aktifkan di Pengaturan',
+  'courier.location_settings': 'Buka Pengaturan',
+  'courier.location_unavailable': 'Lokasi tidak tersedia di perangkat ini',
+
+  'tracking.title': 'Lacak paket',
+  'tracking.eta': 'Kurir ±{minutes} menit lagi ke {station}',
+  'tracking.no_courier': 'Posisi kurir belum tersedia',
+  'tracking.map_label': 'Peta rute paket',
+  'tracking.courier': 'Kurir',
+  'tracking.locker_temp': 'Suhu loker #{number}: {temp}',
 
   'profile.title': 'Profil',
   'profile.save': 'Simpan',

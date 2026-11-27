@@ -11,12 +11,14 @@ Untuk customer:
 - **QR akses Mode 2** yang dipindai kiosk, tetap tampil saat offline dan bisa dibagikan;
 - bayar biaya penyimpanan (overdue) untuk mendapat QR baru;
 - Pindai kamera (Mode 1) sebagai cadangan;
+- **Lacak paket** di detail order: peta rute (penjual → titik perjalanan → posisi kurir → stasiun), perkiraan tiba kurir, dan suhu loker setelah paket tersimpan;
 - notifikasi.
 
 Untuk kurir (lihat [Mode kurir](#mode-kurir)):
 - **Tugas** per stasiun, dengan Navigasi (Google Maps) dan **Sudah diambil dari penjual**;
 - **sesi stasiun**: sekali pindai kiosk, lalu buka loker satu per satu untuk beberapa paket;
 - **Laporkan masalah**: kompartemen rusak atau paket tidak muat, dan paket dipindah ke loker lain;
+- **Berbagi lokasi**: saat membawa paket (`in_transit`) dan app terbuka, posisi dikirim paling sering tiap 15 detik / 50 m untuk Lacak paket penerima. Izin lokasi ditolak tidak menghalangi tugas.
 - **Riwayat** dan Profil.
 
 Untuk admin (mode ringkas; dashboard lengkap ada di web, lihat `apps/web/README.md`):
@@ -83,6 +85,12 @@ Catatan:
 - **Laporkan masalah → Paket tidak muat** memindah paket ke ukuran berikutnya, dan **Kompartemen rusak** memindahnya ke loker lain dengan ukuran sama. Loker yang rusak masuk maintenance. Bila tidak ada loker pengganti, app menampilkan **Tidak ada loker pengganti — hubungi operator**. Laporan tetap tercatat sebagai anomali untuk operator.
 - QR stasiun lain ditolak dengan **QR ini milik stasiun lain**.
 
+## Lacak paket
+
+- Posisi kurir hanya terlihat oleh penerima order itu, hanya saat paket `in_transit`, dan hanya bila posisinya ≤ 10 menit. Tidak ada riwayat jejak yang disimpan.
+- Perkiraan tiba = jarak garis lurus ÷ 25 km/jam. Di app native peta memakai `react-native-maps`; di web memakai gambar rute sederhana (tanpa tile peta pihak ketiga).
+- Demo tanpa izin lokasi peramban: kirim posisi kurir dari skrip lokal dengan RPC `courier_update_location(lat, lng)` sebagai `courier@lokta.test`.
+
 ## Checklist di HP (untuk dicoba manual)
 
 - [ ] **Pindai → Pindai loker:** kamera memindai QR kiosk di layar laptop, lalu loker di simulator terbuka.
@@ -90,5 +98,6 @@ Catatan:
 - [ ] **Offline:** buka QR sekali saat online, nyalakan mode pesawat, lalu buka lagi. QR tetap tampil dengan label *"Ditampilkan dari penyimpanan perangkat"*.
 - [ ] **Bagikan:** QR dikirim sebagai gambar (mis. ke WhatsApp), lalu dipindai dari HP lain di kiosk.
 - [ ] **Izin kamera ditolak:** kode manual tetap bisa dipakai.
+- [ ] **Lokasi kurir:** dengan izin lokasi, kurir yang membawa paket muncul di Lacak paket penerima dan bergerak tiap ±15 detik.
 - [ ] **Kurir di HP:** sesi stasiun memindai QR kiosk dari kamera, lalu dua paket dibuka berurutan dengan satu kali pindai.
 - [ ] **Izin lokasi:** daftar stasiun diurutkan dari lokasi Anda; bila ditolak, dari Jakarta Selatan.

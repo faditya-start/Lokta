@@ -1,6 +1,6 @@
 # LOKTA Web — Simulator loker & Dashboard admin (`@lokta/web`)
 
-Satu aplikasi web, dua mode menurut role akun yang login: akun `device` membuka simulator loker, akun `admin` membuka [dashboard admin](#dashboard-admin). Akun lain ditolak.
+Satu aplikasi web, dua mode menurut role akun yang login: akun `device` membuka simulator loker, akun `admin` membuka [dashboard admin](#dashboard-admin). Akun lain ditolak. Path `/shop` membuka [toko contoh](#toko-contoh-shop).
 
 Simulator web untuk satu unit loker LOKTA: panel kiosk dengan QR stasiun yang berganti tiap 30 detik, kompartemen yang pintunya terbuka saat ada perintah buka, sensor paket, tombol tutup pintu, mode otomatis, dan log perangkat. Simulator login sebagai akun `device` dan memakai kontrak yang sama dengan yang nanti dipakai ESP32 (PRD §11).
 
@@ -29,6 +29,17 @@ Login dengan `admin@lokta.test` / `lokta-demo-123`. Data diperbarui live lewat S
 - **Audit**: 100 aksi admin terakhir beserta alasannya.
 
 Peta stasiun, prediksi okupansi, dan estimasi CO₂ menyusul di Plan 5.
+
+## Toko contoh (`/shop`)
+
+Toko demo generik **Toko Contoh LOKTA** (produk dan pembayaran tidak nyata, tidak meniru marketplace mana pun) untuk memperlihatkan paket yang lahir dari belanja online (PRD §8.2).
+
+1. Buka `http://localhost:5173/shop`, tambahkan barang ke keranjang, lalu **Checkout**. Ukuran paket mengikuti jumlah barang: 1 → Kecil, 2–3 → Sedang, 4+ → Besar.
+2. Pengiriman **LOKTA Station Pickup**: daftar stasiun diurutkan AI Locker Advisor dari titik demo Jakarta Selatan. Yang teratas berlabel **Rekomendasi AI**; stasiun offline atau penuh tidak bisa dipilih.
+3. Masukkan akun customer LOKTA (`customer@lokta.test`), lalu **Bayar & pesan**. Order dibuat langsung lunas (dibayar di toko, LOKTA Credit tidak terpotong) dan muncul di app customer.
+4. **Simulasikan perjalanan paket** menambah satu titik per tekan: Pusat Sortir → Transit Hub → Menuju stasiun. Titik ini tampil di **Lacak paket** app customer. Setelah itu paket menunggu kurir menaruhnya lewat sesi stasiun.
+
+Stasiun seed menjadi offline ±45 detik setelah `pnpm db:reset` bila tidak ada simulator; jalankan simulator `device-1` agar MRT Fatmawati tetap online.
 
 ## Test
 
