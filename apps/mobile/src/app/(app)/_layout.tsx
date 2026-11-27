@@ -7,7 +7,7 @@ import { setLanguage, useT } from '../../i18n';
 import { getApi } from '../../lib/apiInstance';
 import { lastRole, rememberRole } from '../../lib/lastRole';
 import { useSession } from '../../lib/useSession';
-import { useUserRealtime } from '../../lib/realtime';
+import { useAdminRealtime, useUserRealtime } from '../../lib/realtime';
 import { theme } from '../../theme';
 
 const HOME = { customer: '/', courier: '/tasks', admin: '/overview' } as const;
@@ -28,6 +28,7 @@ export default function AppLayout() {
   // errorUpdatedAt stays set through a screen's own refetch, so the gate never drops back to
   // the spinner (that would unmount the whole Stack and loop).
   const role = profile.data?.role ?? (profile.errorUpdatedAt > 0 && session.status !== 'loading' ? lastRole(session.userId) : undefined);
+  useAdminRealtime(role === 'admin');
   if (!role) {
     return (
       <View style={styles.center}>

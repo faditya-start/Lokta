@@ -176,4 +176,8 @@ export interface LoktaApi {
   adminUnlock(compartmentId: string, reason: string): Promise<void>;
   adminSetMaintenance(compartmentId: string, on: boolean, reason: string): Promise<void>;
   adminResolveAnomaly(anomalyId: string, note?: string): Promise<void>;
+  /** Realtime for admins: any change on these tables (RLS lets admins see every row). */
+  subscribeAdmin(onChange: (table: AdminTable) => void): () => void;
 }
+
+export type AdminTable = 'anomalies' | 'compartments' | 'stations' | 'orders';

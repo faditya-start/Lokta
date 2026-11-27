@@ -248,6 +248,21 @@ export function createSupabaseLoktaApi(client: LoktaClient): LoktaApi {
       await rpc('admin_resolve_anomaly', { p_anomaly: anomalyId, p_note: note ?? null });
     },
 
+    subscribeAdmin(onChange) {
+      let active = true;
+      const channel = client.channel(`admin:${Math.random().toString(36).slice(2)}`);
+      for (const table of ['anomalies', 'compartments', 'stations', 'orders'] as const) {
+        channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
+          if (active) onChange(table);
+        });
+      }
+      channel.subscribe();
+      return () => {
+        active = false;
+        void client.removeChannel(channel);
+      };
+    },
+
     subscribeUser(userId, handlers) {
       let active = true;
       // unique topic per connection: client.channel() reuses a same-topic channel that may still be leaving

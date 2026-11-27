@@ -1,4 +1,4 @@
-import { fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
+import { act, fireEvent, renderRouter, screen, waitFor, within } from 'expo-router/testing-library';
 import { FakeLoktaApi } from '../src/api/fakeApi';
 import { setApi } from '../src/lib/apiInstance';
 
@@ -75,6 +75,16 @@ it('a reserved, still empty compartment opens without the parcel warning', async
   await fireEvent.press(screen.getByRole('button', { name: 'Remote unlock' }));
   expect(screen.getByLabelText('Alasan')).toBeTruthy();
   expect(screen.queryByText(/Loker berisi paket/)).toBeNull();
+});
+
+it('the overview follows changes made elsewhere, live', async () => {
+  const api = admin();
+  await renderRouter('./src/app', { initialUrl: '/overview' });
+  expect(await screen.findByText('Loker offline · MRT Fatmawati')).toBeTruthy();
+  // resolved on the web dashboard
+  api.anomalyRows[0]!.resolved_at = new Date().toISOString();
+  await act(async () => api.emitAdmin('anomalies'));
+  expect(await screen.findByText('Tidak ada anomali terbuka')).toBeTruthy();
 });
 
 it('other roles never reach the admin screens, and an admin never loops on theirs', async () => {

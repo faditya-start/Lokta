@@ -2,6 +2,7 @@ import type { AdminAnomaly, AdminCompartment, AdminStation, AdminSummary, Compar
 import {
   LoktaApiError,
   type AccessState,
+  type AdminTable,
   type AccessToken,
   type AppNotification,
   type CourierTask,
@@ -582,6 +583,21 @@ export class FakeLoktaApi implements LoktaApi {
     if (!a) throw new LoktaApiError('not_found');
     if (a.resolved_at) throw new LoktaApiError('already_resolved');
     a.resolved_at = iso(Date.now());
+  }
+
+  private adminListeners = new Set<(table: AdminTable) => void>();
+
+  /** Simulates an admin realtime change. */
+  emitAdmin(table: AdminTable) {
+    this.adminListeners.forEach((l) => l(table));
+  }
+
+  subscribeAdmin(onChange: (table: AdminTable) => void) {
+    this.calls.push({ method: 'subscribeAdmin', args: [] });
+    this.adminListeners.add(onChange);
+    return () => {
+      this.adminListeners.delete(onChange);
+    };
   }
 
   subscribeUser(userId: string, handlers: UserHandlers) {
