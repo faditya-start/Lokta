@@ -50,6 +50,8 @@ export function useUserRealtime() {
         },
         onNotification: (n) => {
           void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+          // admins: a critical anomaly changes the overview and station views
+          if (n.type === 'anomaly') void queryClient.invalidateQueries({ queryKey: ['admin'] });
           void showLocal(n);
         },
       });
