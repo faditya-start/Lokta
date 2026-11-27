@@ -163,6 +163,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"courier_locations": {
+                  Row: {
+                    "accuracy_m": number | null,"courier_id": string,"lat": number,"lng": number,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "accuracy_m"?: number | null,"courier_id": string,"lat": number,"lng": number,"updated_at"?: string
+                  }
+                  Update: {
+                    "accuracy_m"?: number | null,"courier_id"?: string,"lat"?: number,"lng"?: number,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "courier_locations_courier_id_fkey"
+      columns: ["courier_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"notifications": {
                   Row: {
                     "body": string | null,"created_at": string,"data": NonNullable<Json>,"id": string,"read_at": string | null,"title": string,"type": string,"user_id": string
@@ -626,6 +646,9 @@ isOneToOne: true
 "courier_report_problem":
 { Args: { "p_kind": string,"p_note"?: string,"p_order": string }; Returns: Json
                            },
+"courier_update_location":
+{ Args: { "p_accuracy"?: number,"p_lat": number,"p_lng": number }; Returns: undefined
+                           },
 "create_order":
 { Args: { "p_items"?: Json,"p_package_ref": string,"p_pickup_window"?: unknown,"p_promo"?: string,"p_shop_name"?: string,"p_size": Database["public"]['Enums']["compartment_size"],"p_source"?: string,"p_station": string }; Returns: {
               "access_version": number,
@@ -688,6 +711,9 @@ isOneToOne: true
 { Args: Record<PropertyKey, never>; Returns: number
                            },
 "order_access_state":
+{ Args: { "p_order": string }; Returns: Json
+                           },
+"order_tracking":
 { Args: { "p_order": string }; Returns: Json
                            },
 "overdue_due":
