@@ -46,10 +46,14 @@ select is((select array_agg(action || ':' || coalesce(reason, '') order by id) f
           'every action audited with its reason');
 
 -- critical anomalies notify every admin
-insert into public.anomalies (station_id, type, severity, note) values
-  ('00000000-0000-4000-8000-0000000015a1', 'forced_open', 'high', 'Pintu #1');
+with a as (
+  insert into public.anomalies (station_id, type, severity, note) values
+    ('00000000-0000-4000-8000-0000000015a1', 'forced_open', 'high', 'Pintu #1')
+  returning id
+) insert into ids select 'an', id from a;
+-- scoped to this anomaly: the cron keeps adding offline alerts on a used database
 select is((select count(*)::int from public.notifications n join public.profiles p on p.id = n.user_id
-           where p.role = 'admin' and n.type = 'anomaly' and n.data ? 'anomaly_id'),
+           where p.role = 'admin' and n.type = 'anomaly' and n.data ->> 'anomaly_id' = (select id from ids where name = 'an')::text),
           (select count(*)::int from public.profiles where role = 'admin'), 'each admin notified once');
 select is((select body from public.notifications where user_id = (select id from ids where name = 'admin') and type = 'anomaly'),
           'Door forced open — Pintu #1', 'body names the anomaly');
