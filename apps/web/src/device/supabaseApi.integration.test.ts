@@ -66,7 +66,10 @@ describe.skipIf(!reachable || !KEY)('Supabase device API (local stack)', () => {
     let unsubscribe = () => {};
     await new Promise<void>((resolve, reject) => {
       unsubscribe = device.subscribe(station.id, {
-        onCommand: (c) => resolveCommand(c),
+        // the previous test's pickup command can still arrive late on this new channel
+        onCommand: (c) => {
+          if (c.purpose === 'dropoff') resolveCommand(c);
+        },
         onCompartment: () => {},
         onStatus: (s: ChannelStatus) => {
           if (s === 'SUBSCRIBED') resolve();
