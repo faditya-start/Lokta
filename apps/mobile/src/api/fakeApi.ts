@@ -486,6 +486,13 @@ export class FakeLoktaApi implements LoktaApi {
     return { status: 'moved', compartment_number: 13, size: next, previous_number: previous };
   }
 
+  lastCourierLocation: { lat: number; lng: number; accuracy?: number } | null = null;
+
+  async courierUpdateLocation(lat: number, lng: number, accuracy?: number) {
+    await this.call('courierUpdateLocation', [lat, lng, accuracy]);
+    this.lastCourierLocation = accuracy === undefined ? { lat, lng } : { lat, lng, accuracy };
+  }
+
   // ---------- admin ----------
   /** compartment id → maintenance (admin-set) */
   maintenance = new Set<string>();

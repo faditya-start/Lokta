@@ -101,6 +101,11 @@ export const en: Record<TKey, string> = {
   'errors.already_resolved': 'This anomaly is already resolved',
   'errors.not_found': 'Not found',
 
+  'courier.location_sharing': 'Your location is shared with recipients',
+  'courier.location_denied': 'Location not shared',
+  'courier.location_allow': 'Allow location',
+  'courier.location_unavailable': 'Location is not available on this device',
+
   'profile.title': 'Profile',
   'profile.save': 'Save',
   'profile.saved': 'Profile saved',

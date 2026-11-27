@@ -98,6 +98,11 @@ export const id = {
   'errors.already_resolved': 'Anomali ini sudah diselesaikan',
   'errors.not_found': 'Data tidak ditemukan',
 
+  'courier.location_sharing': 'Lokasi dibagikan ke penerima',
+  'courier.location_denied': 'Lokasi tidak dibagikan',
+  'courier.location_allow': 'Izinkan lokasi',
+  'courier.location_unavailable': 'Lokasi tidak tersedia di perangkat ini',
+
   'profile.title': 'Profil',
   'profile.save': 'Simpan',
   'profile.saved': 'Profil tersimpan',

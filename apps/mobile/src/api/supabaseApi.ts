@@ -225,6 +225,10 @@ export function createSupabaseLoktaApi(client: LoktaClient): LoktaApi {
     reportProblem: (orderId, kind, note) =>
       rpc<ProblemResult>('courier_report_problem', { p_order: orderId, p_kind: kind, p_note: note ?? null }),
 
+    async courierUpdateLocation(lat, lng, accuracy) {
+      await rpc('courier_update_location', { p_lat: lat, p_lng: lng, p_accuracy: accuracy ?? null });
+    },
+
     async adminSummary() {
       const s = await rpc<Record<string, number | string>>('admin_network_summary', {});
       return Object.fromEntries(Object.entries(s).map(([k, v]) => [k, Number(v)])) as unknown as AdminSummary;

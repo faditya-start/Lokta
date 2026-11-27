@@ -167,6 +167,8 @@ export interface LoktaApi {
   courierHistory(): Promise<OrderSummary[]>;
   courierPickup(orderId: string): Promise<void>;
   reportProblem(orderId: string, kind: ProblemKind, note?: string): Promise<ProblemResult>;
+  /** Live tracking (KUR-5): the courier's latest position. */
+  courierUpdateLocation(lat: number, lng: number, accuracy?: number): Promise<void>;
 
   // ---------- admin (RPCs require role admin) ----------
   adminSummary(): Promise<AdminSummary>;
