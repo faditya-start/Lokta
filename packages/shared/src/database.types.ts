@@ -698,6 +698,57 @@ isOneToOne: true
 "device_rotate_nonce":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"ecommerce_advance":
+{ Args: { "p_order": string }; Returns: {
+              "created_at": string,
+"description": string | null,
+"id": number,
+"lat": number | null,
+"lng": number | null,
+"location": string | null,
+"order_id": string,
+"status": Database["public"]['Enums']["order_status"]
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "order_events"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"ecommerce_checkout":
+{ Args: { "p_items": Json,"p_package_ref": string,"p_shop_name": string,"p_size": Database["public"]['Enums']["compartment_size"],"p_station": string }; Returns: {
+              "access_version": number,
+"base_price": number,
+"code": string,
+"compartment_id": string | null,
+"courier_id": string | null,
+"created_at": string,
+"customer_id": string,
+"discount": number,
+"id": string,
+"items": NonNullable<Json>,
+"overdue_paid_until": string | null,
+"package_ref": string | null,
+"paid_at": string | null,
+"picked_up_at": string | null,
+"pickup_window": unknown,
+"promo_code": string | null,
+"ready_at": string | null,
+"reserved_until": string | null,
+"service_fee": number,
+"shop_name": string | null,
+"size": Database["public"]['Enums']["compartment_size"],
+"source": string,
+"station_id": string,
+"status": Database["public"]['Enums']["order_status"],
+"total": number
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "orders"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
 "expire_reservations":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
