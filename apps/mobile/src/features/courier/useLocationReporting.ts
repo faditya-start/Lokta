@@ -2,7 +2,8 @@ import * as Location from 'expo-location';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { getApi } from '../../lib/apiInstance';
 
-export type LocationStatus = 'off' | 'sharing' | 'denied' | 'unavailable';
+/** blocked: denied and the system will not ask again — only the device settings can change it. */
+export type LocationStatus = 'off' | 'sharing' | 'denied' | 'blocked' | 'unavailable';
 
 /** At most this often: the customer's map refreshes every 15 s anyway. */
 export const LOCATION_INTERVAL_MS = 15_000;
@@ -29,7 +30,7 @@ export function useLocationReporting(active: boolean): { status: LocationStatus;
         const permission = await Location.requestForegroundPermissionsAsync();
         if (!alive) return;
         if (!permission.granted) {
-          setStatus('denied');
+          setStatus(permission.canAskAgain === false ? 'blocked' : 'denied');
           return;
         }
         const sub = await Location.watchPositionAsync(

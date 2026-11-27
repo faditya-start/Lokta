@@ -102,6 +102,8 @@ export const id = {
   'courier.location_sharing': 'Lokasi dibagikan ke penerima',
   'courier.location_denied': 'Lokasi tidak dibagikan',
   'courier.location_allow': 'Izinkan lokasi',
+  'courier.location_blocked': 'Lokasi diblokir — aktifkan di Pengaturan',
+  'courier.location_settings': 'Buka Pengaturan',
   'courier.location_unavailable': 'Lokasi tidak tersedia di perangkat ini',
 
   'tracking.title': 'Lacak paket',

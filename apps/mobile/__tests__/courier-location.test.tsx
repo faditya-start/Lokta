@@ -1,16 +1,18 @@
 import { act, fireEvent, renderRouter, screen, waitFor } from 'expo-router/testing-library';
+import { Linking } from 'react-native';
 import { FakeLoktaApi } from '../src/api/fakeApi';
 import { setApi } from '../src/lib/apiInstance';
 
 const mockLoc: {
   granted: boolean;
+  canAskAgain?: boolean;
   onPosition?: (p: { coords: { latitude: number; longitude: number; accuracy: number } }) => void;
   watch: jest.Mock;
   remove: jest.Mock;
 } = { granted: true, watch: jest.fn(), remove: jest.fn() };
 
 jest.mock('expo-location', () => ({
-  requestForegroundPermissionsAsync: jest.fn(async () => ({ granted: mockLoc.granted, status: mockLoc.granted ? 'granted' : 'denied', canAskAgain: true })),
+  requestForegroundPermissionsAsync: jest.fn(async () => ({ granted: mockLoc.granted, status: mockLoc.granted ? 'granted' : 'denied', canAskAgain: mockLoc.canAskAgain ?? true })),
   watchPositionAsync: jest.fn(async (options: unknown, cb: typeof mockLoc.onPosition) => {
     mockLoc.watch(options);
     mockLoc.onPosition = cb;
@@ -31,6 +33,7 @@ const fix = (lat: number, lng: number) => act(async () => mockLoc.onPosition?.({
 
 beforeEach(() => {
   mockLoc.granted = true;
+  mockLoc.canAskAgain = true;
   mockLoc.onPosition = undefined;
   mockLoc.watch.mockClear();
   mockLoc.remove.mockClear();
@@ -80,4 +83,17 @@ it('stops watching when the screen goes away', async () => {
   await screen.findByText('Lokasi dibagikan ke penerima');
   await act(async () => screen.unmount());
   expect(mockLoc.remove).toHaveBeenCalled();
+});
+
+it('a permanently denied permission points to the settings instead of a dead button', async () => {
+  mockLoc.granted = false;
+  mockLoc.canAskAgain = false;
+  const openSettings = jest.spyOn(Linking, 'openSettings').mockResolvedValue(undefined);
+  courier({ carrying: true });
+  await renderRouter('./src/app', { initialUrl: '/tasks' });
+  expect(await screen.findByText('Lokasi diblokir — aktifkan di Pengaturan')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Izinkan lokasi' })).toBeNull();
+  await fireEvent.press(screen.getByRole('button', { name: 'Buka Pengaturan' }));
+  expect(openSettings).toHaveBeenCalled();
+  openSettings.mockRestore();
 });

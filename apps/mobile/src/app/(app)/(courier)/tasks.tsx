@@ -80,8 +80,12 @@ function LocationNote() {
   if (status === 'sharing') return <Text style={styles.locationOk}>{t('courier.location_sharing')}</Text>;
   return (
     <View style={styles.locationWarn}>
-      <Text style={styles.locationWarnText}>{status === 'denied' ? t('courier.location_denied') : t('courier.location_unavailable')}</Text>
+      <Text style={styles.locationWarnText}>
+        {status === 'denied' ? t('courier.location_denied') : status === 'blocked' ? t('courier.location_blocked') : t('courier.location_unavailable')}
+      </Text>
       {status === 'denied' && <Button title={t('courier.location_allow')} variant="outline" onPress={() => void requestPermission()} />}
+      {/* the system will not prompt again: asking would be a dead button */}
+      {status === 'blocked' && <Button title={t('courier.location_settings')} variant="outline" onPress={() => void Linking.openSettings()} />}
     </View>
   );
 }
