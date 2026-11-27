@@ -64,3 +64,11 @@ it('maintenance on an empty compartment, then ending it', async () => {
   expect(await screen.findByRole('button', { name: 'Akhiri maintenance' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Loker #5, Maintenance' })).toBeInTheDocument();
 });
+
+it('a reserved, still empty compartment opens without the parcel warning', async () => {
+  const { user } = await openFatmawati();
+  await user.click(await screen.findByRole('button', { name: /^Loker #4,/ }));
+  await user.click(screen.getByRole('button', { name: 'Remote unlock' }));
+  const dialog = await screen.findByRole('dialog');
+  expect(dialog).not.toHaveTextContent('Loker berisi paket');
+});

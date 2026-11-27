@@ -130,3 +130,10 @@ export type AdminAccountInput = {
 };
 
 export const STATION_TYPES = ['mrt', 'krl', 'lrt', 'apartment', 'office', 'campus'] as const;
+
+/**
+ * Remote unlock warning: only a parcel waiting for its customer is at risk — closing that door
+ * empty marks the order picked up. A reserved compartment is still empty (drop-off not done).
+ */
+export const unlockRisksOrder = (c: Pick<AdminCompartment, 'has_parcel' | 'order_status'>) =>
+  c.has_parcel && (c.order_status === 'ready_for_pickup' || c.order_status === 'overdue');

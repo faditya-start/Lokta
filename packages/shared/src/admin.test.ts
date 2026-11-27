@@ -29,3 +29,11 @@ describe('storedFor', () => {
 it('labels every anomaly type', () => {
   expect(Object.keys(ANOMALY_TYPE_LABEL).sort()).toEqual([...Constants.public.Enums.anomaly_type].sort());
 });
+
+it('only a parcel waiting for its customer makes an unlock risky', async () => {
+  const { unlockRisksOrder } = await import('./admin');
+  expect(unlockRisksOrder({ has_parcel: true, order_status: 'ready_for_pickup' })).toBe(true);
+  expect(unlockRisksOrder({ has_parcel: true, order_status: 'overdue' })).toBe(true);
+  expect(unlockRisksOrder({ has_parcel: false, order_status: 'in_transit' })).toBe(false);
+  expect(unlockRisksOrder({ has_parcel: false, order_status: null })).toBe(false);
+});

@@ -69,6 +69,14 @@ it('maintenance on an empty compartment turns it red in the grid', async () => {
   expect(within(screen.getByLabelText('Detail loker #2')).getByRole('button', { name: 'Akhiri maintenance' })).toBeTruthy();
 });
 
+it('a reserved, still empty compartment opens without the parcel warning', async () => {
+  await openFatmawati(admin());
+  await fireEvent.press(await screen.findByRole('button', { name: 'Loker #9, Dipesan' }));
+  await fireEvent.press(screen.getByRole('button', { name: 'Remote unlock' }));
+  expect(screen.getByLabelText('Alasan')).toBeTruthy();
+  expect(screen.queryByText(/Loker berisi paket/)).toBeNull();
+});
+
 it('other roles never reach the admin screens, and an admin never loops on theirs', async () => {
   const customer = new FakeLoktaApi();
   setApi(customer);
@@ -86,3 +94,4 @@ it('an admin opening a courier route ends on the overview', async () => {
   await renderRouter('./src/app', { initialUrl: '/tasks' });
   await waitFor(() => expect(screen).toHavePathname('/overview'));
 });
+

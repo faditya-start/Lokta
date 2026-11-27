@@ -1,4 +1,4 @@
-import { compartmentTone, ORDER_STATUS_LABEL, type AdminCompartment, type CompartmentTone } from '@lokta/shared';
+import { compartmentTone, ORDER_STATUS_LABEL, unlockRisksOrder, type AdminCompartment, type CompartmentTone } from '@lokta/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
@@ -117,7 +117,7 @@ function CompartmentDetail({ compartment: c, stationId }: { compartment: AdminCo
           </>
         ) : (
           <>
-            {mode === 'unlock' && c.order_code && <Text style={styles.warning}>{t('admin.unlock_warning', { code: c.order_code })}</Text>}
+            {mode === 'unlock' && unlockRisksOrder(c) && c.order_code && <Text style={styles.warning}>{t('admin.unlock_warning', { code: c.order_code })}</Text>}
             <TextField label={t('admin.reason')} value={reason} onChangeText={setReason} multiline />
             <ErrorText message={error} />
             <Button

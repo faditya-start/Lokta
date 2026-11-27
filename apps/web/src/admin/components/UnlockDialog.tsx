@@ -1,4 +1,4 @@
-import type { AdminCompartment } from '@lokta/shared';
+import { unlockRisksOrder, type AdminCompartment } from '@lokta/shared';
 import { copy } from '../../copy';
 import { ReasonDialog } from './ReasonDialog';
 
@@ -10,7 +10,7 @@ export function UnlockDialog({ compartment, onConfirm, onCancel }: Props) {
   return (
     <ReasonDialog
       title={t.unlockTitle(compartment.number)}
-      warning={compartment.order_code ? t.unlockWarning(compartment.order_code) : undefined}
+      warning={unlockRisksOrder(compartment) && compartment.order_code ? t.unlockWarning(compartment.order_code) : undefined}
       confirmLabel={t.unlockConfirm}
       onConfirm={onConfirm}
       onCancel={onCancel}
