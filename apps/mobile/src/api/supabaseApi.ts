@@ -1,4 +1,4 @@
-import type { CompartmentSize } from '@lokta/shared';
+import type { AdminAnomaly, AdminCompartment, AdminStation, AdminSummary, CompartmentSize } from '@lokta/shared';
 import type { LoktaClient } from '../lib/supabase';
 import {
   LoktaApiError,
@@ -224,6 +224,44 @@ export function createSupabaseLoktaApi(client: LoktaClient): LoktaApi {
 
     reportProblem: (orderId, kind, note) =>
       rpc<ProblemResult>('courier_report_problem', { p_order: orderId, p_kind: kind, p_note: note ?? null }),
+
+    async adminSummary() {
+      const s = await rpc<Record<string, number | string>>('admin_network_summary', {});
+      return Object.fromEntries(Object.entries(s).map(([k, v]) => [k, Number(v)])) as unknown as AdminSummary;
+    },
+    async adminStations() {
+      const rows = await rpc<AdminStation[]>('admin_stations', {});
+      return rows.map((r) => ({ ...r, avg_temp_c: r.avg_temp_c === null ? null : Number(r.avg_temp_c) }));
+    },
+    async adminStationCompartments(stationId) {
+      const rows = await rpc<AdminCompartment[]>('admin_station_compartments', { p_station: stationId });
+      return rows.map((r) => ({ ...r, temperature_c: r.temperature_c === null ? null : Number(r.temperature_c) }));
+    },
+    adminAnomalies: (openOnly) => rpc<AdminAnomaly[]>('admin_anomalies', { p_open_only: openOnly, p_station: null }),
+    async adminUnlock(compartmentId, reason) {
+      await rpc('admin_unlock', { p_compartment: compartmentId, p_reason: reason });
+    },
+    async adminSetMaintenance(compartmentId, on, reason) {
+      await rpc('admin_set_maintenance', { p_compartment: compartmentId, p_on: on, p_reason: reason });
+    },
+    async adminResolveAnomaly(anomalyId, note) {
+      await rpc('admin_resolve_anomaly', { p_anomaly: anomalyId, p_note: note ?? null });
+    },
+
+    subscribeAdmin(onChange) {
+      let active = true;
+      const channel = client.channel(`admin:${Math.random().toString(36).slice(2)}`);
+      for (const table of ['anomalies', 'compartments', 'stations', 'orders'] as const) {
+        channel.on('postgres_changes', { event: '*', schema: 'public', table }, () => {
+          if (active) onChange(table);
+        });
+      }
+      channel.subscribe();
+      return () => {
+        active = false;
+        void client.removeChannel(channel);
+      };
+    },
 
     subscribeUser(userId, handlers) {
       let active = true;

@@ -1,7 +1,8 @@
-import type { CompartmentSize, OrderStatus } from '@lokta/shared';
+import type { AdminAnomaly, AdminCompartment, AdminStation, AdminSummary, CompartmentSize, OrderStatus } from '@lokta/shared';
 import {
   LoktaApiError,
   type AccessState,
+  type AdminTable,
   type AccessToken,
   type AppNotification,
   type CourierTask,
@@ -483,6 +484,120 @@ export class FakeLoktaApi implements LoktaApi {
     o.compartment = { number: 13 };
     this.couriers.set(orderId, this.couriers.get(orderId) ?? this.courierId);
     return { status: 'moved', compartment_number: 13, size: next, previous_number: previous };
+  }
+
+  // ---------- admin ----------
+  /** compartment id → maintenance (admin-set) */
+  maintenance = new Set<string>();
+  anomalyRows: AdminAnomaly[] = [
+    { id: 'an-1', station_id: 'st-fatmawati', station_name: 'MRT Fatmawati', compartment_number: null, type: 'offline',
+      severity: 'high', note: null, created_at: iso(Date.now() - 10 * 60_000), resolved_at: null, resolved_by_name: null },
+  ];
+
+  /** 16 compartments per station like the seed (#1–8 S, #9–13 M, #14–16 L), status taken from the fake orders. */
+  private adminCompartments(stationId: string): AdminCompartment[] {
+    return Array.from({ length: 16 }, (_, i) => {
+      const number = i + 1;
+      const id = `cmp-${stationId}-${number}`;
+      const o = this.orders.find(
+        (x) => x.station.id === stationId && x.compartment?.number === number &&
+               ['awaiting_dropoff', 'in_transit', 'ready_for_pickup', 'overdue'].includes(x.status),
+      );
+      const status: AdminCompartment['status'] = this.maintenance.has(id)
+        ? 'maintenance'
+        : !o ? 'available' : o.status === 'ready_for_pickup' || o.status === 'overdue' ? 'occupied' : 'reserved';
+      return {
+        id, number, size: number <= 8 ? 'S' : number <= 13 ? 'M' : 'L', status, door_state: 'locked',
+        has_parcel: status === 'occupied', temperature_c: 29,
+        order_id: o?.id ?? null, order_code: o?.code ?? null, order_status: o?.status ?? null,
+        ready_at: o?.ready_at ?? null, customer_name: o ? this.profile.full_name : null,
+      };
+    });
+  }
+
+  async adminSummary(): Promise<AdminSummary> {
+    await this.call('adminSummary', []);
+    const all = this.stations.flatMap((st) => this.adminCompartments(st.stationId));
+    const occupied = all.filter((c) => c.status === 'occupied').length;
+    const inService = all.filter((c) => c.status !== 'maintenance').length;
+    const open = this.anomalyRows.filter((a) => !a.resolved_at);
+    return {
+      stations_total: this.stations.length, stations_online: this.stations.filter((st) => st.isOnline).length,
+      compartments_total: all.length, compartments_occupied: occupied,
+      occupancy: inService ? Math.round((occupied / inService) * 100) / 100 : 0,
+      active_orders: this.orders.filter((o) => ['awaiting_dropoff', 'in_transit', 'ready_for_pickup', 'overdue'].includes(o.status)).length,
+      open_anomalies: open.length, open_critical: open.filter((a) => a.severity === 'high').length,
+    };
+  }
+
+  async adminStations(): Promise<AdminStation[]> {
+    await this.call('adminStations', []);
+    return this.stations.map((st) => {
+      const cs = this.adminCompartments(st.stationId);
+      return {
+        id: st.stationId, name: st.name, type: st.type, address: null, lat: st.lat, lng: st.lng, is_online: st.isOnline,
+        battery_pct: 90, solar_watt: 150, last_heartbeat_at: iso(Date.now()), avg_temp_c: 29,
+        compartments_total: cs.length, occupied: cs.filter((c) => c.status === 'occupied').length,
+        available: cs.filter((c) => c.status === 'available').length, maintenance: cs.filter((c) => c.status === 'maintenance').length,
+        open_anomalies: this.anomalyRows.filter((a) => a.station_id === st.stationId && !a.resolved_at).length,
+      };
+    });
+  }
+
+  async adminStationCompartments(stationId: string) {
+    await this.call('adminStationCompartments', [stationId]);
+    return this.adminCompartments(stationId);
+  }
+
+  async adminAnomalies(openOnly: boolean) {
+    await this.call('adminAnomalies', [openOnly]);
+    return this.anomalyRows.filter((a) => !openOnly || !a.resolved_at).map((a) => ({ ...a }));
+  }
+
+  private adminCompartment(id: string) {
+    const stationId = id.replace(/^cmp-/, '').replace(/-\d+$/, '');
+    const c = this.adminCompartments(stationId).find((x) => x.id === id);
+    if (!c) throw new LoktaApiError('not_found');
+    return c;
+  }
+
+  async adminUnlock(compartmentId: string, reason: string) {
+    await this.call('adminUnlock', [compartmentId, reason]);
+    if (!reason.trim()) throw new LoktaApiError('reason_required');
+    this.adminCompartment(compartmentId);
+  }
+
+  async adminSetMaintenance(compartmentId: string, on: boolean, reason: string) {
+    await this.call('adminSetMaintenance', [compartmentId, on, reason]);
+    if (!reason.trim()) throw new LoktaApiError('reason_required');
+    const c = this.adminCompartment(compartmentId);
+    if (on && c.status !== 'available') throw new LoktaApiError('compartment_in_use');
+    if (!on && c.status !== 'maintenance') throw new LoktaApiError('invalid_status');
+    if (on) this.maintenance.add(compartmentId);
+    else this.maintenance.delete(compartmentId);
+  }
+
+  async adminResolveAnomaly(anomalyId: string, note?: string) {
+    await this.call('adminResolveAnomaly', note === undefined ? [anomalyId] : [anomalyId, note]);
+    const a = this.anomalyRows.find((x) => x.id === anomalyId);
+    if (!a) throw new LoktaApiError('not_found');
+    if (a.resolved_at) throw new LoktaApiError('already_resolved');
+    a.resolved_at = iso(Date.now());
+  }
+
+  private adminListeners = new Set<(table: AdminTable) => void>();
+
+  /** Simulates an admin realtime change. */
+  emitAdmin(table: AdminTable) {
+    this.adminListeners.forEach((l) => l(table));
+  }
+
+  subscribeAdmin(onChange: (table: AdminTable) => void) {
+    this.calls.push({ method: 'subscribeAdmin', args: [] });
+    this.adminListeners.add(onChange);
+    return () => {
+      this.adminListeners.delete(onChange);
+    };
   }
 
   subscribeUser(userId: string, handlers: UserHandlers) {

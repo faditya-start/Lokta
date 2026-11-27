@@ -31,8 +31,8 @@ it('a customer opening a courier route is sent home', async () => {
   expect(await screen.findByText('Halo, Indy Agustin')).toBeTruthy();
 });
 
-it('admin and device accounts are refused in the app', async () => {
-  const api = withRole('admin');
+it('device accounts are refused in the app', async () => {
+  const api = withRole('device');
   await renderRouter('./src/app', { initialUrl: '/' });
   expect(await screen.findByText('Akun ini tidak bisa dipakai di aplikasi')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Keluar' }));

@@ -28,6 +28,17 @@ async function showLocal(n: AppNotification) {
   }
 }
 
+/** Admins: any station, compartment, anomaly or order change refreshes the admin screens. */
+export function useAdminRealtime(enabled: boolean) {
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!enabled) return;
+    return getApi().subscribeAdmin(() => {
+      void queryClient.invalidateQueries({ queryKey: ['admin'] });
+    });
+  }, [enabled, queryClient]);
+}
+
 /** Keeps order and notification queries fresh from Supabase Realtime for the signed-in user. */
 export function useUserRealtime() {
   const queryClient = useQueryClient();
@@ -50,6 +61,8 @@ export function useUserRealtime() {
         },
         onNotification: (n) => {
           void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+          // admins: a critical anomaly changes the overview and station views
+          if (n.type === 'anomaly') void queryClient.invalidateQueries({ queryKey: ['admin'] });
           void showLocal(n);
         },
       });

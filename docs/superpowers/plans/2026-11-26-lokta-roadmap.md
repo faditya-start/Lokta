@@ -12,7 +12,7 @@ PRD mencakup beberapa subsistem yang bisa diuji sendiri-sendiri, jadi implementa
 | 3b | [Mobile app — Customer + Scan](2026-11-27-lokta-03b-mobile-customer.md) | Expo: login, Home, Maps + Advisor, Check Lockers, Send Package, Payment (PIN tiket), Orders, **QR akses Mode 2** (+ share), Scan kamera Mode 1 cadangan, layar bayar overdue → QR baru, push notification | 1, 2, 3a | §6.1–6.3a, §7.1–7.5, §7.8 | 2 minggu |
 | 4a | [Mode kurir](2026-11-27-lokta-04a-courier.md) | Kurir di app: tugas per stasiun, ambil dari penjual (`in_transit`), sesi stasiun drop multi paket, lapor masalah + realokasi kompartemen, riwayat | 1–3b | §7.6 | 1 minggu |
 | 4b | [Admin](2026-11-27-lokta-04b-admin.md) | Dashboard web + admin ringkas di app: ringkasan jaringan, stasiun/kompartemen live, anomali + resolve, remote unlock, CRUD stasiun & kurir, analitik | 1–4a | §6.4, §7.7, §8.3 | 1 minggu |
-| 5 | Polish & demo | Live tracking, Mock E-commerce, sensor suhu/energi, analitik CO₂, skrip demo | 1–4 | §7.4 TRK-3/6, §8.2, SIM-7..9, ADM-7 | 1 minggu (M4) |
+| 5 | Polish & demo | Peta admin, prediksi okupansi + CO₂ (sisa ADM-7 dari 4b), live tracking, Mock E-commerce, sensor suhu/energi, analitik CO₂, skrip demo | 1–4 | §7.4 TRK-3/6, §8.2, SIM-7..9, ADM-7 | 1 minggu (M4) |
 
 ## Asumsi yang dipakai (jawaban default untuk PRD §18)
 

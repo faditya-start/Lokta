@@ -1,4 +1,6 @@
-# LOKTA Locker Simulator (`@lokta/web`)
+# LOKTA Web — Simulator loker & Dashboard admin (`@lokta/web`)
+
+Satu aplikasi web, dua mode menurut role akun yang login: akun `device` membuka simulator loker, akun `admin` membuka [dashboard admin](#dashboard-admin). Akun lain ditolak.
 
 Simulator web untuk satu unit loker LOKTA: panel kiosk dengan QR stasiun yang berganti tiap 30 detik, kompartemen yang pintunya terbuka saat ada perintah buka, sensor paket, tombol tutup pintu, mode otomatis, dan log perangkat. Simulator login sebagai akun `device` dan memakai kontrak yang sama dengan yang nanti dipakai ESP32 (PRD §11).
 
@@ -11,6 +13,22 @@ pnpm dev:web                      # http://localhost:5173
 ```
 
 Login dengan akun device dari [`supabase/README.md`](../../supabase/README.md), mis. `device-1@lokta.test` (MRT Fatmawati). Satu stasiun hanya bisa dijalankan di satu tab; buka tab lain dengan akun device lain untuk mensimulasikan beberapa stasiun.
+
+## Dashboard admin
+
+Login dengan `admin@lokta.test` / `lokta-demo-123`. Data diperbarui live lewat Supabase Realtime (stasiun, kompartemen, anomali, order).
+
+- **Ringkasan**: stasiun online, okupansi (terisi ÷ kompartemen yang tidak maintenance), order aktif, anomali terbuka (dan yang kritis), grafik order 7 hari terakhir (WIB).
+- **Stasiun**: status online, baterai, panel surya, suhu rata-rata, okupansi, anomali. Klik nama stasiun untuk detail.
+- **Detail stasiun**: grid kompartemen berwarna (abu kosong, kuning dipesan, biru terisi, merah muda lewat batas simpan, hijau pintu terbuka, merah maintenance). Klik kompartemen untuk melihat order, lama tersimpan, suhu, pintu, dan 20 event terakhir.
+  - **Remote unlock** wajib alasan. Bila loker berisi paket, dialog memperingatkan bahwa menutup pintu tanpa paket akan menyelesaikan order.
+  - **Set/Akhiri maintenance** wajib alasan, dan hanya untuk loker kosong.
+  - **Ubah stasiun** dan **Tambah kompartemen** (nomor melanjutkan nomor tertinggi).
+- **Anomali**: filter Terbuka/Semua, tanda Kritis, **Selesaikan** dengan catatan opsional. Anomali kritis baru (mis. loker offline) juga dikirim sebagai notifikasi ke semua admin.
+- **Akun**: kurir dan perangkat; **Tambah akun** (password min. 8 karakter, perangkat wajib memilih stasiun yang belum punya perangkat), **Nonaktifkan/Aktifkan** (akun nonaktif tidak bisa login).
+- **Audit**: 100 aksi admin terakhir beserta alasannya.
+
+Peta stasiun, prediksi okupansi, dan estimasi CO₂ menyusul di Plan 5.
 
 ## Test
 

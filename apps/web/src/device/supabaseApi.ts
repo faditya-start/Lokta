@@ -38,6 +38,14 @@ export function createSupabaseDeviceApi(client: LoktaClient): DeviceApi {
       await client.auth.signOut({ scope: 'local' });
     },
 
+    async currentRole() {
+      const { data: auth } = await client.auth.getUser();
+      if (!auth.user) return null;
+      const profile = await client.from('profiles').select('role').eq('id', auth.user.id).single();
+      if (profile.error) fail(profile.error);
+      return profile.data.role;
+    },
+
     onSignedOut(callback) {
       const { data } = client.auth.onAuthStateChange((event) => {
         if (event === 'SIGNED_OUT') callback();

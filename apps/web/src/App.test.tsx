@@ -4,17 +4,18 @@ import App from './App';
 import { FakeDeviceApi } from './device/fakeApi';
 import { makeBus } from './device/testBus';
 import { DeviceApiError } from './device/types';
+import { FakeAdminApi } from './admin/fakeApi';
 
 async function signIn() {
   const user = userEvent.setup();
-  await user.type(screen.getByLabelText('Email perangkat'), 'device-1@lokta.test');
+  await user.type(screen.getByLabelText('Email'), 'device-1@lokta.test');
   await user.type(screen.getByLabelText('Password'), 'secret');
   await user.click(screen.getByRole('button', { name: 'Masuk' }));
 }
 
-it('shows the simulator title and login form when signed out', () => {
+it('shows the login form when signed out', () => {
   render(<App api={new FakeDeviceApi()} openChannel={makeBus().open} />);
-  expect(screen.getByText('LOKTA Locker Simulator')).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Masuk ke LOKTA' })).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Masuk' })).toBeInTheDocument();
 });
 
@@ -23,7 +24,7 @@ it('signs in a device and shows its station', async () => {
   render(<App api={api} openChannel={makeBus().open} />);
   await signIn();
   expect(await screen.findByRole('heading', { name: 'MRT Fatmawati' })).toBeInTheDocument();
-  expect(api.calls.map((c) => c.method).slice(0, 2)).toEqual(['signIn', 'loadStation']);
+  expect(api.calls.map((c) => c.method).slice(0, 3)).toEqual(['signIn', 'currentRole', 'loadStation']);
 });
 
 it('rejects a customer account with the not-device message', async () => {
@@ -31,7 +32,7 @@ it('rejects a customer account with the not-device message', async () => {
   api.role = 'customer';
   render(<App api={api} openChannel={makeBus().open} />);
   await signIn();
-  expect(await screen.findByText('Akun ini bukan akun loker')).toBeInTheDocument();
+  expect(await screen.findByText('Akun ini tidak bisa dipakai di sini')).toBeInTheDocument();
   expect(api.calls.map((c) => c.method)).toContain('signOut');
 });
 
@@ -71,4 +72,22 @@ it('leaves the simulator immediately on logout without waiting for the server', 
   api.signOut = () => new Promise<void>(() => {}); // server never answers
   await userEvent.setup().click(screen.getByRole('button', { name: 'Keluar' }));
   expect(screen.getByRole('button', { name: 'Masuk' })).toBeInTheDocument();
+});
+
+it('an admin account opens the dashboard', async () => {
+  const api = new FakeDeviceApi();
+  api.role = 'admin';
+  render(<App api={api} adminApi={new FakeAdminApi()} openChannel={makeBus().open} />);
+  await signIn();
+  expect(await screen.findByRole('heading', { name: 'Ringkasan' })).toBeInTheDocument();
+  expect(api.calls.map((c) => c.method)).not.toContain('loadStation');
+});
+
+it('a courier account is refused', async () => {
+  const api = new FakeDeviceApi();
+  api.role = 'courier';
+  render(<App api={api} openChannel={makeBus().open} />);
+  await signIn();
+  expect(await screen.findByText('Akun ini tidak bisa dipakai di sini')).toBeInTheDocument();
+  expect(api.calls.map((c) => c.method)).toContain('signOut');
 });

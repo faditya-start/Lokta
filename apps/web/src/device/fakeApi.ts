@@ -1,3 +1,4 @@
+import type { UserRole } from '@lokta/shared';
 import type {
   ChannelStatus,
   CompartmentRow,
@@ -17,7 +18,7 @@ type Method = keyof DeviceApi;
 export class FakeDeviceApi implements DeviceApi {
   station: StationInfo = { id: '6f1c2a40-0000-4000-8000-000000000001', name: 'MRT Fatmawati' };
   compartments: CompartmentRow[] = [];
-  role: 'device' | 'customer' = 'device';
+  role: UserRole = 'device';
   pending: UnlockCommand[] = [];
   /** Queued answers for redeemToken; empty → success for compartment #1. */
   redeemResults: RedeemResult[] = [];
@@ -66,6 +67,11 @@ export class FakeDeviceApi implements DeviceApi {
 
   async signOut() {
     await this.record('signOut', []);
+  }
+
+  async currentRole() {
+    await this.record('currentRole', []);
+    return this.role;
   }
 
   async loadStation() {

@@ -1,4 +1,4 @@
-import type { CompartmentSize, OrderStatus, StationStats } from '@lokta/shared';
+import type { AdminAnomaly, AdminCompartment, AdminStation, AdminSummary, CompartmentSize, OrderStatus, StationStats } from '@lokta/shared';
 
 export type Profile = {
   id: string;
@@ -167,4 +167,17 @@ export interface LoktaApi {
   courierHistory(): Promise<OrderSummary[]>;
   courierPickup(orderId: string): Promise<void>;
   reportProblem(orderId: string, kind: ProblemKind, note?: string): Promise<ProblemResult>;
+
+  // ---------- admin (RPCs require role admin) ----------
+  adminSummary(): Promise<AdminSummary>;
+  adminStations(): Promise<AdminStation[]>;
+  adminStationCompartments(stationId: string): Promise<AdminCompartment[]>;
+  adminAnomalies(openOnly: boolean): Promise<AdminAnomaly[]>;
+  adminUnlock(compartmentId: string, reason: string): Promise<void>;
+  adminSetMaintenance(compartmentId: string, on: boolean, reason: string): Promise<void>;
+  adminResolveAnomaly(anomalyId: string, note?: string): Promise<void>;
+  /** Realtime for admins: any change on these tables (RLS lets admins see every row). */
+  subscribeAdmin(onChange: (table: AdminTable) => void): () => void;
 }
+
+export type AdminTable = 'anomalies' | 'compartments' | 'stations' | 'orders';

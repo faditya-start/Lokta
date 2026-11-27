@@ -6,15 +6,20 @@ import { createSupabaseDeviceApi } from './device/supabaseApi';
 import { claimStationTab, type ChannelLike } from './device/tabGuard';
 import { DeviceApiError, type CompartmentRow, type DeviceApi, type StationInfo } from './device/types';
 import { createLoktaClient } from './lib/supabase';
+import { AdminApp } from './admin/AdminApp';
+import { createSupabaseAdminApi } from './admin/supabaseApi';
+import type { AdminApi } from './admin/types';
 
 type Props = {
   api?: DeviceApi;
+  adminApi?: AdminApi;
   openChannel?: (name: string) => ChannelLike;
 };
 
 type View =
   | { kind: 'signed_out'; error: string | null }
   | { kind: 'loading' }
+  | { kind: 'admin' }
   | { kind: 'ready'; station: StationInfo; compartments: CompartmentRow[] }
   | { kind: 'other_tab'; station: StationInfo };
 
@@ -22,19 +27,24 @@ function messageFor(error: unknown): string {
   if (error instanceof DeviceApiError) {
     if (error.code === 'invalid_credentials') return copy.login.failed;
     if (error.code === 'not_device') return copy.login.notDevice;
+    if (error.code === 'not_allowed') return copy.login.notAllowed;
   }
   return copy.login.error;
 }
 
-let defaultApi: DeviceApi | null = null;
+let defaults: { device: DeviceApi; admin: AdminApi } | null = null;
 /** One Supabase client per page: StrictMode renders twice and would otherwise create two auth clients. */
-function getDefaultApi(): DeviceApi {
-  defaultApi ??= createSupabaseDeviceApi(createLoktaClient());
-  return defaultApi;
+function getDefaults() {
+  if (!defaults) {
+    const client = createLoktaClient();
+    defaults = { device: createSupabaseDeviceApi(client), admin: createSupabaseAdminApi(client) };
+  }
+  return defaults;
 }
 
-export default function App({ api: injected, openChannel }: Props) {
-  const api = useMemo(() => injected ?? getDefaultApi(), [injected]);
+export default function App({ api: injected, adminApi: injectedAdmin, openChannel }: Props) {
+  const api = useMemo(() => injected ?? getDefaults().device, [injected]);
+  const adminApi = useMemo(() => injectedAdmin ?? (injected ? null : getDefaults().admin), [injected, injectedAdmin]);
   const [view, setView] = useState<View>({ kind: 'signed_out', error: null });
   const releaseTab = useRef<() => void>(() => {});
 
@@ -55,6 +65,12 @@ export default function App({ api: injected, openChannel }: Props) {
     setView({ kind: 'loading' });
     try {
       await api.signIn(email, password);
+      const role = await api.currentRole();
+      if (role === 'admin' && adminApi) {
+        setView({ kind: 'admin' });
+        return;
+      }
+      if (role !== 'device') throw new DeviceApiError('not_allowed');
       const { station, compartments } = await api.loadStation();
       const claim = await claimStationTab(station.id, openChannel);
       if (!claim.leader) {
@@ -64,7 +80,7 @@ export default function App({ api: injected, openChannel }: Props) {
       releaseTab.current = claim.release;
       setView({ kind: 'ready', station, compartments });
     } catch (error) {
-      if (error instanceof DeviceApiError && error.code === 'not_device') await api.signOut().catch(() => {});
+      if (error instanceof DeviceApiError && (error.code === 'not_device' || error.code === 'not_allowed')) await api.signOut().catch(() => {});
       setView({ kind: 'signed_out', error: messageFor(error) });
     }
   }
@@ -83,6 +99,8 @@ export default function App({ api: injected, openChannel }: Props) {
       return <LoginScreen onSubmit={signIn} error={view.error} />;
     case 'loading':
       return <LoginScreen busy />;
+    case 'admin':
+      return <AdminApp api={adminApi!} onLogout={logout} />;
     case 'other_tab':
       return (
         <main className="min-h-screen bg-card flex items-center justify-center px-4">
