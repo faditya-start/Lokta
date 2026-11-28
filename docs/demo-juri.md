@@ -9,7 +9,7 @@ Inti demo: **tunjukkan QR di HP → loker terbuka**. Laptop menjadi loker (simul
 | Laptop (simulator loker) | `device-1@lokta.test` | `lokta-demo-123` |
 | HP (app LOKTA) | `customer@lokta.test` | `lokta-demo-123` |
 
-Paket yang dipakai: **LKT000103** ("Package From Indy"), sudah **Siap diambil** di **MRT Fatmawati, Loker #1**.
+Paket yang dipakai: **LKT000103** ("Package From Nilla"), sudah **Siap diambil** di **MRT Fatmawati, Loker #1**.
 
 ## Persiapan (pada hari demo, ± 10 menit sebelum tampil)
 

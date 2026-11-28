@@ -4,9 +4,9 @@ afterEach(() => setLanguage('id'));
 
 it('translates with variables and falls back to Indonesian', () => {
   setLanguage('id');
-  expect(t('home.greeting', { name: 'Indy' })).toBe('Halo, Indy');
+  expect(t('home.greeting', { name: 'Nilla' })).toBe('Halo, Nilla');
   setLanguage('en');
-  expect(t('home.greeting', { name: 'Indy' })).toBe('Hi, Indy');
+  expect(t('home.greeting', { name: 'Nilla' })).toBe('Hi, Nilla');
   expect(t('common.lokta_credit')).toBe('LOKTA Credit');
 });
 

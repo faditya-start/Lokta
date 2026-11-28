@@ -87,8 +87,8 @@ begin
     select * from (values
       ('LKT000101', 'awaiting_dropoff'::public.order_status, '5a000000-0000-4000-8000-000000000001'::uuid, 'M'::public.compartment_size, 'Shopee Products'),
       ('LKT000102', 'in_transit',       '5a000000-0000-4000-8000-000000000005', 'S', 'Toko Teknologi'),
-      ('LKT000103', 'ready_for_pickup', '5a000000-0000-4000-8000-000000000001', 'S', 'Package From Indy'),
-      ('LKT000104', 'ready_for_pickup', '5a000000-0000-4000-8000-000000000002', 'M', 'Package From Raya'),
+      ('LKT000103', 'ready_for_pickup', '5a000000-0000-4000-8000-000000000001', 'S', 'Package From Nilla'),
+      ('LKT000104', 'ready_for_pickup', '5a000000-0000-4000-8000-000000000002', 'M', 'Package From Kofipah'),
       ('LKT000105', 'completed',        '5a000000-0000-4000-8000-000000000003', 'L', 'Toko Elektronik'),
       ('LKT000106', 'expired',          '5a000000-0000-4000-8000-000000000004', 'S', 'Toko Buku')
     ) t(code, status, station, size, shop)

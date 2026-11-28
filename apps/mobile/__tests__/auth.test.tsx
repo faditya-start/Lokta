@@ -42,7 +42,7 @@ it('validates the registration form locally', async () => {
   api.userId = null;
   await start(api);
   await fireEvent.press(await screen.findByText('Belum punya akun? Daftar'));
-  await fireEvent.changeText(await screen.findByLabelText('Nama lengkap'), 'Raya');
+  await fireEvent.changeText(await screen.findByLabelText('Nama lengkap'), 'Kofipah');
   await fireEvent.changeText(screen.getByLabelText('Email'), 'raya@test.local');
   await fireEvent.changeText(screen.getByLabelText('No. telepon'), '0812');
   await fireEvent.changeText(screen.getByLabelText('Password'), 'rahasia123');
@@ -57,13 +57,13 @@ it('registers and lands on Home', async () => {
   api.userId = null;
   await start(api);
   await fireEvent.press(await screen.findByText('Belum punya akun? Daftar'));
-  await fireEvent.changeText(await screen.findByLabelText('Nama lengkap'), 'Raya Putri');
+  await fireEvent.changeText(await screen.findByLabelText('Nama lengkap'), 'Kofipah Putri');
   await fireEvent.changeText(screen.getByLabelText('Email'), 'raya@test.local');
   await fireEvent.changeText(screen.getByLabelText('No. telepon'), '0812');
   await fireEvent.changeText(screen.getByLabelText('Password'), 'rahasia123');
   await fireEvent.changeText(screen.getByLabelText('Konfirmasi password'), 'rahasia123');
   await fireEvent.press(screen.getByRole('button', { name: 'Daftar' }));
-  expect(await screen.findByText('Halo, Raya Putri')).toBeTruthy();
+  expect(await screen.findByText('Halo, Kofipah Putri')).toBeTruthy();
 });
 
 it('returns to login when the session ends', async () => {

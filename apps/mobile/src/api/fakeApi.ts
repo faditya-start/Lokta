@@ -106,8 +106,8 @@ export class FakeLoktaApi implements LoktaApi {
     this.orders = [
       make('LKT000101', 'awaiting_dropoff', fat, 'M', 9),
       make('LKT000102', 'in_transit', ser, 'S', 1),
-      make('LKT000103', 'ready_for_pickup', fat, 'S', 1, { ready_at: iso(now - 3 * HOUR), shop_name: 'Package From Indy' }),
-      make('LKT000104', 'ready_for_pickup', cip, 'M', 9, { ready_at: iso(now - 3 * HOUR), shop_name: 'Package From Raya' }),
+      make('LKT000103', 'ready_for_pickup', fat, 'S', 1, { ready_at: iso(now - 3 * HOUR), shop_name: 'Package From Nilla' }),
+      make('LKT000104', 'ready_for_pickup', cip, 'M', 9, { ready_at: iso(now - 3 * HOUR), shop_name: 'Package From Kofipah' }),
       make('LKT000105', 'completed', fat, 'L', 14, { ready_at: iso(now - 30 * HOUR), picked_up_at: iso(now - 25 * HOUR) }),
       make('LKT000106', 'expired', fat, 'S', 2, { paid_at: null }),
     ];

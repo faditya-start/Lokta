@@ -86,9 +86,9 @@ apps/mobile/
 // i18n.test.ts
 it('translates with variables and falls back to Indonesian', () => {
   setLanguage('id');
-  expect(t('home.greeting', { name: 'Indy' })).toBe('Halo, Indy');
+  expect(t('home.greeting', { name: 'Nilla' })).toBe('Halo, Nilla');
   setLanguage('en');
-  expect(t('home.greeting', { name: 'Indy' })).toBe('Hi, Indy');
+  expect(t('home.greeting', { name: 'Nilla' })).toBe('Hi, Nilla');
   expect(t('common.lokta_credit')).toBe('LOKTA Credit');
 });
 ```
@@ -160,7 +160,7 @@ it('translates with variables and falls back to Indonesian', () => {
   - `errors.test.ts`: `errorMessage(new LoktaApiError('overdue_fee_unpaid'))` → `'Biaya penyimpanan tambahan belum dibayar'`; `'insufficient_balance'` → teks kamus id; error tak dikenal → `t('errors.unknown')`.
   - `fakeApi.test.ts`: `online=false` membuat panggilan reject `network`; `verifyPin('000000')` mengurangi `attempts_left`.
   - `supabaseApi.integration.test.ts` (dilewati bila stack tidak bisa dihubungi):
-    - `customer@lokta.test` masuk; `getProfile().full_name === 'Indy Agustin'`; `getBalance() === 150000`;
+    - `customer@lokta.test` masuk; `getProfile().full_name === 'Nilla Agustin'`; `getBalance() === 150000`;
     - `stationOptions('S')` berisi 8 stasiun;
     - `createOrder` di MRT Fatmawati → `verifyPin('123456')` → `payOrder(…, 'lokta_credit', ticket)` → saldo berkurang sebesar total;
     - `listOrders()` memuat order baru dengan `station.name`;
@@ -186,7 +186,7 @@ it('translates with variables and falls back to Indonesian', () => {
 - Error: `invalid_credentials` → "Email atau password salah"; `email_taken` → "Email sudah terdaftar"; password tidak cocok → "Konfirmasi password tidak sama" (validasi lokal, tanpa panggilan API).
 
 - [ ] **Step 1: Write the failing tests** — (render dengan `FakeLoktaApi` + router test util `expo-router/testing-library` `renderRouter`)
-  - masuk sukses → layar Home tampil (`Halo, Indy`);
+  - masuk sukses → layar Home tampil (`Halo, Nilla`);
   - password salah → pesan error tampil dan tetap di login;
   - daftar dengan konfirmasi beda → pesan lokal, `signUp` tidak dipanggil;
   - daftar sukses → masuk ke Home;
@@ -219,7 +219,7 @@ it('translates with variables and falls back to Indonesian', () => {
   - menu Notifikasi, Keamanan (atur/ubah PIN), Bahasa (ID/EN, simpan via `updateProfile({language})` + `setLanguage`), Laporkan Masalah (mailto placeholder), Keluar.
 - `set-pin`: PIN baru 2× (harus sama); bila sudah punya PIN, minta PIN lama dulu → `verifyPin` → tiket → `setPin(baru, tiket)`.
 
-- [ ] **Step 1: Write the failing tests** — Home menampilkan sapaan, saldo terformat `Rp150.000`, order `ready_for_pickup` di "Paket aktif" dengan tombol "Tampilkan QR", rekomendasi stasiun teratas. Profile: ganti bahasa ke EN → `Hi, Indy` setelah kembali ke Home; ubah PIN dengan PIN lama salah → "PIN salah, sisa 4 percobaan"; Keluar → login.
+- [ ] **Step 1: Write the failing tests** — Home menampilkan sapaan, saldo terformat `Rp150.000`, order `ready_for_pickup` di "Paket aktif" dengan tombol "Tampilkan QR", rekomendasi stasiun teratas. Profile: ganti bahasa ke EN → `Hi, Nilla` setelah kembali ke Home; ubah PIN dengan PIN lama salah → "PIN salah, sisa 4 percobaan"; Keluar → login.
 - [ ] **Step 2: Run** — Expected: FAIL.
 - [ ] **Step 3: Implement**.
 - [ ] **Step 4: Run** — Expected: PASS.

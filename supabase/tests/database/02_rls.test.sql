@@ -32,7 +32,7 @@ select is((select count(*)::int from public.orders where station_id = '00000000-
 select throws_ok($$ update public.orders set total = 0 $$, '42501', null, 'customer cannot update orders directly');
 select throws_ok($$ update public.profiles set role = 'admin' where id = auth.uid() $$, '42501', null, 'customer cannot escalate role');
 select throws_ok($$ select pin_hash from public.profiles $$, '42501', null, 'pin_hash not readable');
-select lives_ok($$ update public.profiles set full_name = 'Indy' where id = auth.uid() $$, 'customer can edit own name');
+select lives_ok($$ update public.profiles set full_name = 'Nilla' where id = auth.uid() $$, 'customer can edit own name');
 select is((select count(*)::int from public.stations where id = '00000000-0000-4000-8000-0000000000a1'), 1, 'stations readable by any signed-in user');
 
 -- courier
