@@ -1,5 +1,4 @@
-import { accessErrorCopy, encodeStationQr, STATION_QR_ROTATE_SEC } from '@lokta/shared';
-import { QRCodeSVG } from 'qrcode.react';
+import { accessErrorCopy, STATION_QR_ROTATE_SEC } from '@lokta/shared';
 import { copy } from '../copy';
 import type { NonceInfo } from '../device/types';
 import type { KioskMessage } from '../simulator/engine';
@@ -43,7 +42,7 @@ function Message({ message }: { message: KioskMessage }) {
   }
 }
 
-export function KioskPanel({ stationId, stationName, nonce, secondsLeft, message, now }: Props) {
+export function KioskPanel({ stationName, nonce, secondsLeft, message, now }: Props) {
   const progress = Math.min(1, secondsLeft / STATION_QR_ROTATE_SEC);
 
   return (
@@ -60,14 +59,8 @@ export function KioskPanel({ stationId, stationName, nonce, secondsLeft, message
       <div className="w-full rounded-2xl bg-white p-4 space-y-3">
         {nonce ? (
           <>
-            <QRCodeSVG
-              value={encodeStationQr(stationId, nonce.nonce)}
-              size={200}
-              level="M"
-              aria-label="QR stasiun"
-              data-qr-value={encodeStationQr(stationId, nonce.nonce)}
-              className="mx-auto"
-            />
+            {/* no station QR: the locker opens by scanning the customer's QR (Mode 2);
+                couriers type this rotating code in their app */}
             <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
               <div className="h-full bg-navy transition-[width] duration-1000 ease-linear" style={{ width: `${progress * 100}%` }} />
             </div>

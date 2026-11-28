@@ -8,7 +8,8 @@ import type { ChannelStatus, UnlockCommand } from './types';
 const env = loadEnv('development', process.cwd(), 'VITE_');
 const URL = process.env.VITE_SUPABASE_URL ?? env.VITE_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '';
-const DEMO_PASSWORD = process.env.LOKTA_DEMO_PASSWORD ?? 'lokta-demo-123';
+/** Demo passwords follow the role (seed.sql): customer123, courier123, admin123, device123. */
+const demoPassword = (email: string) => `${email.split(/[-@]/)[0]}123`;
 
 const reachable = await fetch(`${URL}/auth/v1/health`, { headers: { apikey: KEY } })
   .then((r) => r.ok)
@@ -19,7 +20,7 @@ const newClient = () => createLoktaClient(URL, KEY, { auth: { persistSession: fa
 describe.skipIf(!reachable || !KEY)('Supabase device API (local stack)', () => {
   it('device loads its station with explicit columns', async () => {
     const api = createSupabaseDeviceApi(newClient());
-    await api.signIn('device-1@lokta.test', DEMO_PASSWORD);
+    await api.signIn('device-1@lokta.test', demoPassword('device-1@lokta.test'));
     const { station, compartments } = await api.loadStation();
     expect(station.name).toBe('MRT Fatmawati');
     expect(compartments).toHaveLength(16);
@@ -28,7 +29,7 @@ describe.skipIf(!reachable || !KEY)('Supabase device API (local stack)', () => {
 
   it('rejects a non-device account', async () => {
     const api = createSupabaseDeviceApi(newClient());
-    await api.signIn('customer@lokta.test', DEMO_PASSWORD);
+    await api.signIn('customer@lokta.test', demoPassword('customer@lokta.test'));
     await expect(api.loadStation()).rejects.toMatchObject({ code: 'not_device' });
   });
 
@@ -39,7 +40,7 @@ describe.skipIf(!reachable || !KEY)('Supabase device API (local stack)', () => {
 
   it('redeems a customer QR at the right station and refuses it elsewhere', async () => {
     const customer = newClient();
-    await customer.auth.signInWithPassword({ email: 'customer@lokta.test', password: DEMO_PASSWORD });
+    await customer.auth.signInWithPassword({ email: 'customer@lokta.test', password: demoPassword('customer@lokta.test') });
     const order = await customer.from('orders').select('id').eq('code', 'LKT000103').single();
     expect(order.error).toBeNull();
     const issued = await customer.rpc('issue_access_token', { p_order: order.data!.id });
@@ -47,18 +48,18 @@ describe.skipIf(!reachable || !KEY)('Supabase device API (local stack)', () => {
     const token = (issued.data as { token: string }).token;
 
     const elsewhere = createSupabaseDeviceApi(newClient());
-    await elsewhere.signIn('device-2@lokta.test', DEMO_PASSWORD);
+    await elsewhere.signIn('device-2@lokta.test', demoPassword('device-2@lokta.test'));
     await expect(elsewhere.redeemToken(token)).resolves.toEqual({ ok: false, code: 'wrong_station' });
 
     const here = createSupabaseDeviceApi(newClient());
-    await here.signIn('device-1@lokta.test', DEMO_PASSWORD);
+    await here.signIn('device-1@lokta.test', demoPassword('device-1@lokta.test'));
     await expect(here.redeemToken(token)).resolves.toMatchObject({ ok: true, compartmentNumber: 1 });
     await expect(here.redeemToken('lk_not-a-real-token')).resolves.toEqual({ ok: false, code: 'invalid_token' });
   });
 
   it('receives an unlock command over realtime after a courier scans the kiosk QR', async () => {
     const device = createSupabaseDeviceApi(newClient());
-    await device.signIn('device-1@lokta.test', DEMO_PASSWORD);
+    await device.signIn('device-1@lokta.test', demoPassword('device-1@lokta.test'));
     const { station } = await device.loadStation();
 
     let resolveCommand!: (c: UnlockCommand) => void;
@@ -83,7 +84,7 @@ describe.skipIf(!reachable || !KEY)('Supabase device API (local stack)', () => {
     expect(shortCode).toMatch(/^[A-HJ-NP-Z2-9]{6}$/);
 
     const courier = newClient();
-    await courier.auth.signInWithPassword({ email: 'courier@lokta.test', password: DEMO_PASSWORD });
+    await courier.auth.signInWithPassword({ email: 'courier@lokta.test', password: demoPassword('courier@lokta.test') });
     let r = await courier.rpc('request_unlock', { p_station: station.id, p_code: nonce });
     expect(r.error).toBeNull();
     // other suites (mobile integration) may leave more parcels at this station: pick one, as the app does

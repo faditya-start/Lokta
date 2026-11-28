@@ -18,12 +18,13 @@ function renderKiosk(overrides: Partial<ComponentProps<typeof KioskPanel>> = {})
   );
 }
 
-it('renders the station QR and spaced manual code', () => {
+it('shows no station QR, only the courier code, and asks for the customer QR', () => {
+  // the locker opens by scanning the customer's QR; couriers type the rotating code
   renderKiosk();
-  const qr = screen.getByLabelText('QR stasiun');
-  expect(qr.dataset.qrValue).toBe(`LOKTA:S:${SID}:abc`);
+  expect(screen.queryByLabelText('QR stasiun')).not.toBeInTheDocument();
   expect(screen.getByText('K7Q 2MX')).toBeInTheDocument();
-  expect(screen.getByText('Silakan scan QR dengan aplikasi LOKTA')).toBeInTheDocument();
+  expect(screen.getByText('Kode kurir')).toBeInTheDocument();
+  expect(screen.getByText('Tunjukkan QR dari app LOKTA ke pemindai')).toBeInTheDocument();
   expect(screen.getByText('09:05')).toBeInTheDocument();
   expect(screen.getByText('MRT Fatmawati')).toBeInTheDocument();
 });
@@ -46,8 +47,7 @@ it('shows the offline message', () => {
 
 it('shows a placeholder until the first nonce arrives', () => {
   renderKiosk({ nonce: null });
-  expect(screen.getByText('Menyiapkan QR…')).toBeInTheDocument();
-  expect(screen.queryByLabelText('QR stasiun')).not.toBeInTheDocument();
+  expect(screen.getByText('Menyiapkan kode…')).toBeInTheDocument();
 });
 
 it('shows the overdue rejection with its hint', () => {

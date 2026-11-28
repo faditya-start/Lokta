@@ -1,5 +1,5 @@
 -- LOKTA demo seed (PRD §14). Local development only.
--- All demo accounts share the password: lokta-demo-123
+-- Demo passwords follow the role: customer123, courier123, admin123, device123
 
 select setseed(0.42);
 
@@ -30,7 +30,7 @@ begin
                           raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
                           confirmation_token, recovery_token, email_change, email_change_token_new)
   values (p_id, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated', p_email,
-          extensions.crypt('lokta-demo-123', extensions.gen_salt('bf')), now(),
+          extensions.crypt(p_role::text || '123', extensions.gen_salt('bf')), now(),
           '{"provider":"email","providers":["email"]}',
           jsonb_build_object('full_name', p_name, 'phone', p_phone), now(), now(), '', '', '', '');
   insert into auth.identities (id, user_id, provider_id, identity_data, provider, created_at, updated_at, last_sign_in_at)
@@ -88,6 +88,9 @@ begin
       ('LKT000101', 'awaiting_dropoff'::public.order_status, '5a000000-0000-4000-8000-000000000001'::uuid, 'M'::public.compartment_size, 'Shopee Products'),
       ('LKT000102', 'in_transit',       '5a000000-0000-4000-8000-000000000005', 'S', 'Toko Teknologi'),
       ('LKT000103', 'ready_for_pickup', '5a000000-0000-4000-8000-000000000001', 'S', 'Package From Nilla'),
+      -- two more parcels ready at MRT Fatmawati so the QR demo can run three times without a reset
+      ('LKT000107', 'ready_for_pickup', '5a000000-0000-4000-8000-000000000001', 'S', 'Paket Buku Kuliah'),
+      ('LKT000108', 'ready_for_pickup', '5a000000-0000-4000-8000-000000000001', 'S', 'Paket Aksesoris HP'),
       ('LKT000104', 'ready_for_pickup', '5a000000-0000-4000-8000-000000000002', 'M', 'Package From Kofipah'),
       ('LKT000105', 'completed',        '5a000000-0000-4000-8000-000000000003', 'L', 'Toko Elektronik'),
       ('LKT000106', 'expired',          '5a000000-0000-4000-8000-000000000004', 'S', 'Toko Buku')

@@ -2,7 +2,7 @@
 
 Satu aplikasi web, dua mode menurut role akun yang login: akun `device` membuka simulator loker, akun `admin` membuka [dashboard admin](#dashboard-admin). Akun lain ditolak. Path `/shop` membuka [toko contoh](#toko-contoh-shop).
 
-Simulator web untuk satu unit loker LOKTA: panel kiosk dengan QR stasiun yang berganti tiap 30 detik, kompartemen yang pintunya terbuka saat ada perintah buka, sensor paket, tombol tutup pintu, mode otomatis, dan log perangkat. Simulator login sebagai akun `device` dan memakai kontrak yang sama dengan yang nanti dipakai ESP32 (PRD §11).
+Simulator web untuk satu unit loker LOKTA: panel kiosk dengan pemindai QR customer dan **kode kurir** 6 karakter yang berganti tiap 30 detik (layar kiosk tidak menampilkan QR; loker dibuka dengan memindai QR dari app customer), kompartemen yang pintunya terbuka saat ada perintah buka, sensor paket, tombol tutup pintu, mode otomatis, dan log perangkat. Simulator login sebagai akun `device` dan memakai kontrak yang sama dengan yang nanti dipakai ESP32 (PRD §11).
 
 ## Menjalankan
 
@@ -16,7 +16,7 @@ Login dengan akun device dari [`supabase/README.md`](../../supabase/README.md), 
 
 ## Dashboard admin
 
-Login dengan `admin@lokta.test` / `lokta-demo-123`. Data diperbarui live lewat Supabase Realtime (stasiun, kompartemen, anomali, order).
+Login dengan `admin@lokta.test` / `admin123`. Data diperbarui live lewat Supabase Realtime (stasiun, kompartemen, anomali, order).
 
 - **Ringkasan**: stasiun online, okupansi (terisi ÷ kompartemen yang tidak maintenance), order aktif, anomali terbuka (dan yang kritis), grafik order 7 hari terakhir (WIB).
 - **Stasiun**: status online, baterai, panel surya, suhu rata-rata, okupansi, anomali. Klik nama stasiun untuk detail.

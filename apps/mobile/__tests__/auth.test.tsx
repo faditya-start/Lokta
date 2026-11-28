@@ -20,7 +20,7 @@ it('signs in and lands on Home', async () => {
   api.userId = null;
   await start(api);
   await fireEvent.changeText(await screen.findByLabelText('Email'), 'customer@lokta.test');
-  await fireEvent.changeText(screen.getByLabelText('Password'), 'lokta-demo-123');
+  await fireEvent.changeText(screen.getByLabelText('Password'), 'customer123');
   await fireEvent.press(screen.getByRole('button', { name: 'Masuk' }));
   expect(await screen.findByText('Halo, Daffa Aditya')).toBeTruthy();
 });

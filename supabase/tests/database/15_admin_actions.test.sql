@@ -63,8 +63,11 @@ select is((select count(*)::int from public.notifications where user_id = (selec
 
 -- the offline cron raises a critical anomaly, so admins hear about it
 select public.mark_offline_stations();
-select is((select count(*)::int from public.notifications where user_id = (select id from ids where name = 'admin') and type = 'anomaly'),
-          2, 'offline station notifies admins');
+-- scoped to this station: the same call also flags any seed station whose heartbeat has expired
+select is((select count(*)::int from public.notifications where user_id = (select id from ids where name = 'admin') and type = 'anomaly'
+           and data ->> 'station_id' = '00000000-0000-4000-8000-0000000015a1' and title like 'Critical anomaly%'
+           and body like 'Locker offline%'),
+          1, 'offline station notifies admins');
 
 -- non-admins
 select tests.authenticate_as((select id from ids where name = 'cust'));

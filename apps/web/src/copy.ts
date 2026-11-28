@@ -12,9 +12,9 @@ export const copy = {
   },
   otherTab: 'Stasiun ini sudah dibuka di tab lain',
   kiosk: {
-    idle: 'Silakan scan QR dengan aplikasi LOKTA',
-    manualCode: 'Kode manual',
-    preparing: 'Menyiapkan QR…',
+    idle: 'Tunjukkan QR dari app LOKTA ke pemindai',
+    manualCode: 'Kode kurir',
+    preparing: 'Menyiapkan kode…',
     open: (n: number) => `Loker #${n} terbuka`,
     hint: {
       dropoff: 'Masukkan paket lalu tutup pintu',

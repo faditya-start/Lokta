@@ -11,7 +11,7 @@ pnpm db:types   # generate packages/shared/src/database.types.ts
 
 ## Akun demo (hanya lokal)
 
-Semua akun memakai password `lokta-demo-123`.
+Password demo mengikuti role: `customer123`, `courier123`, `admin123`, `device123` (semua akun `device-N`).
 
 | Role | Email | Catatan |
 |---|---|---|

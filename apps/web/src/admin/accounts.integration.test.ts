@@ -6,7 +6,8 @@ import { createLoktaClient } from '../lib/supabase';
 const env = loadEnv('development', process.cwd(), 'VITE_');
 const URL = process.env.VITE_SUPABASE_URL ?? env.VITE_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const KEY = process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? env.VITE_SUPABASE_PUBLISHABLE_KEY ?? '';
-const DEMO_PASSWORD = process.env.LOKTA_DEMO_PASSWORD ?? 'lokta-demo-123';
+/** Demo passwords follow the role (seed.sql): customer123, courier123, admin123, device123. */
+const demoPassword = (email: string) => `${email.split(/[-@]/)[0]}123`;
 
 const reachable = await fetch(`${URL}/auth/v1/health`, { headers: { apikey: KEY } })
   .then((r) => r.ok)
@@ -17,7 +18,7 @@ const newClient = () => createLoktaClient(URL, KEY, { auth: { persistSession: fa
 describe.skipIf(!reachable || !KEY)('admin-managed accounts (local stack)', () => {
   it('a courier created by the admin can sign in, and a disabled one cannot', async () => {
     const admin = newClient();
-    expect((await admin.auth.signInWithPassword({ email: 'admin@lokta.test', password: DEMO_PASSWORD })).error).toBeNull();
+    expect((await admin.auth.signInWithPassword({ email: 'admin@lokta.test', password: demoPassword('admin@lokta.test') })).error).toBeNull();
 
     const email = `kurir-${Date.now()}@lokta.test`;
     const created = await admin.rpc('admin_create_account', {

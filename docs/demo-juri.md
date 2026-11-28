@@ -6,10 +6,16 @@ Inti demo: **tunjukkan QR di HP → loker terbuka**. Laptop menjadi loker (simul
 
 | Perangkat | Akun | Password |
 |---|---|---|
-| Laptop (simulator loker) | `device-1@lokta.test` | `lokta-demo-123` |
-| HP (app LOKTA) | `customer@lokta.test` | `lokta-demo-123` |
+| Laptop (simulator loker) | `device-1@lokta.test` | `device123` |
+| HP (app LOKTA) | `customer@lokta.test` | `customer123` |
 
-Paket yang dipakai: **LKT000103** ("Package From Nilla"), sudah **Siap diambil** di **MRT Fatmawati, Loker #1**.
+Tiga paket siap demo, semuanya **Siap diambil** di **MRT Fatmawati** milik `customer@lokta.test` (demo bisa diulang 3 kali tanpa reset):
+
+| Paket | Nama | Loker |
+|---|---|---|
+| **LKT000103** | Package From Nilla | #1 |
+| **LKT000107** | Paket Buku Kuliah | #2 |
+| **LKT000108** | Paket Aksesoris HP | #3 |
 
 ## Persiapan (pada hari demo, ± 10 menit sebelum tampil)
 
@@ -32,7 +38,7 @@ Jalankan dari folder `C:\applications\lokta`.
    $env:REACT_NATIVE_PACKAGER_HOSTNAME = "192.168.1.17"; pnpm dev:mobile
    ```
    Di HP: buka **Expo Go**, pindai QR di terminal, login `customer@lokta.test`.
-6. Di HP: di **Beranda**, paket **LKT000103** tampil dengan tombol **Tampilkan QR**. Buka sekali untuk memastikan QR muncul, lalu kembali.
+6. Di HP: di **Beranda**, tiga paket (LKT000103, LKT000107, LKT000108) tampil dengan tombol **Tampilkan QR**. Buka satu untuk memastikan QR muncul, lalu kembali.
 7. Naikkan kecerahan layar HP ke maksimal (webcam lebih mudah membaca QR).
 
 > Laptop dan HP harus di Wi-Fi yang sama. Bila HP tidak bisa terhubung, lihat bagian firewall di `apps/mobile/README.md`, atau pakai hotspot HP.
@@ -41,9 +47,9 @@ Jalankan dari folder `C:\applications\lokta`.
 
 1. **Tunjukkan layar laptop:** "Ini loker LOKTA di MRT Fatmawati. Layar kiosk, 16 kompartemen, statusnya online."
 2. **Tunjukkan HP:** "Paket saya sudah tiba. App memberi tahu, dan di sini ada QR akses."
-   Tekan **Tampilkan QR** pada LKT000103.
+   Tekan **Tampilkan QR** pada salah satu paket (mis. LKT000103).
 3. **Arahkan layar HP ke webcam laptop** (± 20–30 cm).
-4. **Loker #1 terbuka** di simulator (animasi pintu + log "Pintu loker #1 terbuka"). Dengan Mode otomatis, paket diambil dan pintu tertutup sendiri dalam beberapa detik.
+4. **Loker paket itu terbuka** di simulator (LKT000103 → #1, LKT000107 → #2, LKT000108 → #3) (animasi pintu + log "Pintu loker #1 terbuka"). Dengan Mode otomatis, paket diambil dan pintu tertutup sendiri dalam beberapa detik.
 5. **Tunjukkan HP lagi:** layar QR berubah menjadi **Paket sudah diambil** tanpa disentuh.
 
 Kalimat penutup yang bisa dipakai: "QR ini hanya berlaku untuk stasiun ini dan untuk paket ini. Bila paket terlalu lama di loker, QR lama otomatis diblokir sampai biaya penyimpanan dibayar, lalu terbit QR baru."
@@ -56,18 +62,18 @@ Kalimat penutup yang bisa dipakai: "QR ini hanya berlaku untuk stasiun ini dan u
 | HP tidak bisa login / tidak terhubung | Buka app di laptop: tekan `w` di terminal `pnpm dev:mobile`, login customer di browser, lalu pakai cara teks di atas. |
 | Simulator **Offline** | Logout lalu login lagi `device-1@lokta.test`. |
 | QR tertulis **diblokir / biaya penyimpanan** | Data sudah lewat 24 jam: jalankan `pnpm db:reset`, lalu login ulang simulator dan app. |
-| Pintu tidak terbuka, simulator menolak QR | Pastikan simulator login sebagai `device-1` (MRT Fatmawati); QR LKT000103 hanya berlaku di stasiun itu. |
+| Pintu tidak terbuka, simulator menolak QR | Pastikan simulator login sebagai `device-1` (MRT Fatmawati); QR ketiga paket demo hanya berlaku di stasiun itu. |
 
 ## Ingin mengulang demo
 
-Setelah diambil, paket LKT000103 selesai. Untuk mengulang:
+Ada tiga paket, jadi demo bisa diulang tiga kali (pakai paket berikutnya). Setelah ketiganya diambil, kembalikan data demo:
 
 ```powershell
 pnpm db:reset
 ```
 
-Lalu login ulang simulator (`device-1@lokta.test`) dan app di HP (`customer@lokta.test`). `db:reset` mengembalikan semua data demo dan mengeluarkan semua akun.
+Lalu login ulang simulator (`device-1@lokta.test` / `device123`) dan app di HP (`customer@lokta.test` / `customer123`). `db:reset` mengembalikan semua data demo dan mengeluarkan semua akun.
 
 ## Demo cadangan: HP memindai loker (Mode 1)
 
-Bila webcam laptop bermasalah: di HP buka tab **Pindai → Pindai loker**, arahkan kamera HP ke QR yang tampil di layar kiosk simulator. Loker #1 juga terbuka. (Atau ketik kode manual 6 karakter yang tampil di kiosk, lalu **Buka loker**.)
+Bila webcam laptop bermasalah: di HP buka tab **Pindai → Pindai loker**, pilih **MRT Fatmawati**, ketik **Kode kurir** 6 karakter yang tampil di layar kiosk, lalu **Buka loker**. Bila ada beberapa paket di stasiun itu, app menanyakan paket mana yang diambil.

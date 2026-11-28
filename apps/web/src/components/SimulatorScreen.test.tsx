@@ -29,7 +29,7 @@ it('full drop-off by hand: open, insert parcel, close', async () => {
   await act(() => vi.advanceTimersByTimeAsync(0));
 
   expect(reports(fake)).toEqual([['c13', 'door_open'], ['c13', 'parcel_in'], ['c13', 'door_close']]);
-  expect(screen.getByText('Silakan scan QR dengan aplikasi LOKTA')).toBeInTheDocument();
+  expect(screen.getByText('Tunjukkan QR dari app LOKTA ke pemindai')).toBeInTheDocument();
 });
 
 it('auto mode completes a pickup without clicks', async () => {
@@ -41,11 +41,12 @@ it('auto mode completes a pickup without clicks', async () => {
   expect(reports(fake)).toEqual([['c14', 'door_open'], ['c14', 'parcel_out'], ['c14', 'door_close']]);
 });
 
-it('renders every compartment with its number and the kiosk QR', async () => {
+it('renders every compartment and the courier code, without a station QR', async () => {
   setup();
   await act(() => vi.advanceTimersByTimeAsync(0));
   for (const n of [12, 13, 14]) expect(screen.getByLabelText(`Loker #${n}`)).toBeInTheDocument();
-  expect(screen.getByLabelText('QR stasiun')).toBeInTheDocument();
+  expect(screen.getByText('Kode kurir')).toBeInTheDocument();
+  expect(screen.queryByLabelText('QR stasiun')).not.toBeInTheDocument();
 });
 
 it('disables door controls while offline', async () => {

@@ -8,7 +8,8 @@ import { createSupabaseLoktaApi } from '../../src/api/supabaseApi';
 
 const URL = process.env.EXPO_PUBLIC_SUPABASE_URL ?? 'http://127.0.0.1:54321';
 const KEY = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '';
-const PASSWORD = process.env.LOKTA_DEMO_PASSWORD ?? 'lokta-demo-123';
+/** Demo passwords follow the role (seed.sql): customer123, courier123, admin123, device123. */
+const demoPassword = (email: string) => `${email.split(/[-@]/)[0]}123`;
 
 const newApi = () =>
   createSupabaseLoktaApi(createClient<Database>(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } }));
@@ -26,7 +27,7 @@ const live = (name: string, fn: () => Promise<void>) =>
 
 live('customer reads profile, balance and stations', async () => {
   const api = newApi();
-  await api.signIn('customer@lokta.test', PASSWORD);
+  await api.signIn('customer@lokta.test', demoPassword('customer@lokta.test'));
   expect((await api.getProfile()).full_name).toBe('Daffa Aditya');
   expect(await api.getBalance()).toBe(150000);
   const stations = await api.stationOptions('S');
@@ -36,7 +37,7 @@ live('customer reads profile, balance and stations', async () => {
 
 live('books and pays an order with a PIN ticket', async () => {
   const api = newApi();
-  await api.signIn('customer@lokta.test', PASSWORD);
+  await api.signIn('customer@lokta.test', demoPassword('customer@lokta.test'));
   const before = await api.getBalance();
   const station = (await api.stationOptions('M')).find((s) => s.name === 'MRT Fatmawati')!;
   const order = await api.createOrder({ stationId: station.stationId, size: 'M', packageRef: 'RESI-MOBILE-1' });
@@ -51,7 +52,7 @@ live('books and pays an order with a PIN ticket', async () => {
 
 live('issues an access QR and reads the access state', async () => {
   const api = newApi();
-  await api.signIn('customer@lokta.test', PASSWORD);
+  await api.signIn('customer@lokta.test', demoPassword('customer@lokta.test'));
   const ready = (await api.listOrders()).find((o) => o.code === 'LKT000103')!;
   expect((await api.accessState(ready.id)).overdue).toBe(false);
   expect((await api.issueAccessToken(ready.id)).qr).toMatch(/^LOKTA:A:lk_/);
@@ -61,7 +62,7 @@ live('issues an access QR and reads the access state', async () => {
 live('maps wrong credentials and business errors to codes', async () => {
   const api = newApi();
   await expect(api.signIn('customer@lokta.test', 'wrong-password')).rejects.toMatchObject({ code: 'invalid_credentials' });
-  await api.signIn('customer@lokta.test', PASSWORD);
+  await api.signIn('customer@lokta.test', demoPassword('customer@lokta.test'));
   const station = (await api.stationOptions('L')).find((s) => s.name === 'MRT Fatmawati')!;
   const order = await api.createOrder({ stationId: station.stationId, size: 'L', packageRef: 'RESI-MOBILE-2' });
   await expect(api.payOrder(order.id, 'lokta_credit', 'not-a-ticket')).rejects.toMatchObject({ code: 'invalid_pin_ticket' });
@@ -70,7 +71,7 @@ live('maps wrong credentials and business errors to codes', async () => {
 
 live('courier lists tasks and picks up a parcel the customer then sees in transit', async () => {
   const courier = newApi();
-  await courier.signIn('courier@lokta.test', PASSWORD);
+  await courier.signIn('courier@lokta.test', demoPassword('courier@lokta.test'));
   const tasks = await courier.courierTasks();
   const task = tasks.find((t) => t.code === 'LKT000101')!;
   expect(task.station.name).toBe('MRT Fatmawati');
@@ -78,7 +79,7 @@ live('courier lists tasks and picks up a parcel the customer then sees in transi
   await courier.courierPickup(task.id);
 
   const customer = newApi();
-  await customer.signIn('customer@lokta.test', PASSWORD);
+  await customer.signIn('customer@lokta.test', demoPassword('customer@lokta.test'));
   expect((await customer.listOrders()).find((o) => o.code === 'LKT000101')!.status).toBe('in_transit');
   expect((await courier.courierHistory()).every((o) => o.status !== 'awaiting_dropoff')).toBe(true);
 });
