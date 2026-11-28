@@ -8,7 +8,7 @@ Simulator web untuk satu unit loker LOKTA: panel kiosk dengan QR stasiun yang be
 
 ```powershell
 pnpm db:start                     # Supabase lokal (butuh Docker)
-Copy-Item apps/web/.env.example apps/web/.env.local   # isi VITE_SUPABASE_PUBLISHABLE_KEY dari output db:start
+if (-not (Test-Path apps/web/.env.local)) { Copy-Item apps/web/.env.example apps/web/.env.local }   # sekali saja (jangan timpa file yang sudah terisi); lalu isi VITE_SUPABASE_PUBLISHABLE_KEY dari output db:start
 pnpm dev:web                      # http://localhost:5173
 ```
 

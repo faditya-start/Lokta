@@ -30,7 +30,7 @@ Untuk admin (mode ringkas; dashboard lengkap ada di web, lihat `apps/web/README.
 Butuh Supabase lokal (`pnpm db:start`, lihat [`supabase/README.md`](../../supabase/README.md)).
 
 ```powershell
-Copy-Item apps/mobile/.env.example apps/mobile/.env.local   # isi EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY dari output db:start
+if (-not (Test-Path apps/mobile/.env.local)) { Copy-Item apps/mobile/.env.example apps/mobile/.env.local }   # sekali saja; lalu isi EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY dari output db:start
 pnpm dev:mobile:web      # di browser (peta diganti daftar stasiun)
 pnpm dev:mobile          # Expo Go di HP: pindai QR di terminal
 ```

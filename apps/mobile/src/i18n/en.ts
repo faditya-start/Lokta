@@ -29,7 +29,7 @@ export const en: Record<TKey, string> = {
   'tabs.tasks': 'Tasks',
   'tabs.history': 'History',
   'app.role_refused': 'This account cannot be used in the app',
-  'app.role_refused_hint': 'Device accounts use the locker simulator.',
+  'app.role_refused_hint': 'Locker accounts run in the web simulator on the laptop: start pnpm dev:web, then open http://localhost:5173',
 
   'courier.empty': 'No delivery tasks yet',
   'courier.parcels': '{n} parcels',

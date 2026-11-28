@@ -35,6 +35,8 @@ it('device accounts are refused in the app', async () => {
   const api = withRole('device');
   await renderRouter('./src/app', { initialUrl: '/' });
   expect(await screen.findByText('Akun ini tidak bisa dipakai di aplikasi')).toBeTruthy();
+  // a locker account belongs in the web simulator: say where, not just no
+  expect(screen.getByText('Akun loker dipakai di simulator web di laptop: jalankan pnpm dev:web, lalu buka http://localhost:5173')).toBeTruthy();
   await fireEvent.press(screen.getByRole('button', { name: 'Keluar' }));
   expect(await screen.findByRole('button', { name: 'Masuk' })).toBeTruthy();
   expect(api.calls.some((c) => c.method === 'signOut')).toBe(true);

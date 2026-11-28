@@ -26,7 +26,7 @@ export const id = {
   'tabs.tasks': 'Tugas',
   'tabs.history': 'Riwayat',
   'app.role_refused': 'Akun ini tidak bisa dipakai di aplikasi',
-  'app.role_refused_hint': 'Akun perangkat memakai simulator loker.',
+  'app.role_refused_hint': 'Akun loker dipakai di simulator web di laptop: jalankan pnpm dev:web, lalu buka http://localhost:5173',
 
   'courier.empty': 'Belum ada tugas pengantaran',
   'courier.parcels': '{n} paket',
