@@ -35,7 +35,7 @@ Jalankan dari folder `C:\applications\lokta`.
 4. Di simulator: klik **Pindai QR pelanggan**, izinkan kamera. Nyalakan **Mode otomatis** (paket otomatis diambil dan pintu tertutup sendiri, jadi demo tidak perlu klik tambahan).
 5. Jalankan app untuk HP (terminal baru; ganti IP bila Wi-Fi berganti, cek dengan `ipconfig`):
    ```powershell
-   $env:REACT_NATIVE_PACKAGER_HOSTNAME = "192.168.1.17"; pnpm dev:mobile
+   $env:REACT_NATIVE_PACKAGER_HOSTNAME = "<IP Wi-Fi laptop>"; pnpm dev:mobile
    ```
    Di HP: buka **Expo Go**, pindai QR di terminal, login `customer@lokta.test`.
 6. Di HP: di **Beranda**, tiga paket (LKT000103, LKT000107, LKT000108) tampil dengan tombol **Tampilkan QR**. Buka satu untuk memastikan QR muncul, lalu kembali.

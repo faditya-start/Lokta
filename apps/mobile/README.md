@@ -38,9 +38,13 @@ pnpm dev:mobile          # Expo Go di HP: pindai QR di terminal
 ### Di HP (Expo Go)
 
 1. HP dan laptop harus di Wi-Fi yang sama.
-2. Di `.env.local`, ganti `EXPO_PUBLIC_SUPABASE_URL` dengan IP LAN laptop, mis. `http://192.168.1.10:54321` (bukan `127.0.0.1`). Cek IP dengan `ipconfig`.
+2. Biarkan `EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321` di `.env.local`. Saat dibuka dari Expo Go, app otomatis memakai IP laptop tempat app dimuat, jadi tidak perlu diubah walau IP Wi-Fi berganti. Yang perlu disesuaikan hanya `REACT_NATIVE_PACKAGER_HOSTNAME` di langkah 4 (cek IP Wi-Fi dengan `ipconfig`).
 3. Izinkan port 54321 di Windows Firewall bila HP tidak bisa terhubung.
-4. Jalankan `pnpm dev:mobile`, lalu pindai QR Expo dengan aplikasi Expo Go.
+4. Jalankan dengan IP Wi-Fi laptop saat ini (agar Expo tidak memilih adaptor virtual), lalu pindai QR Expo dengan aplikasi Expo Go:
+   ```powershell
+   $env:REACT_NATIVE_PACKAGER_HOSTNAME = "<IP Wi-Fi>"; pnpm dev:mobile
+   ```
+   Jaringan kampus/kantor sering memblokir antar-perangkat; bila HP tetap tidak terhubung, pakai hotspot HP.
 
 Notifikasi push jarak jauh membutuhkan akun/proyek EAS milik Anda dan belum termasuk di sini. Saat app terbuka, notifikasi tampil lewat realtime dan notifikasi lokal.
 
