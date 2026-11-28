@@ -22,7 +22,7 @@ it('signs in and lands on Home', async () => {
   await fireEvent.changeText(await screen.findByLabelText('Email'), 'customer@lokta.test');
   await fireEvent.changeText(screen.getByLabelText('Password'), 'lokta-demo-123');
   await fireEvent.press(screen.getByRole('button', { name: 'Masuk' }));
-  expect(await screen.findByText('Halo, Indy Agustin')).toBeTruthy();
+  expect(await screen.findByText('Halo, Daffa Aditya')).toBeTruthy();
 });
 
 it('shows a credential error and stays on login', async () => {
@@ -69,7 +69,7 @@ it('registers and lands on Home', async () => {
 it('returns to login when the session ends', async () => {
   const api = new FakeLoktaApi();
   await start(api);
-  await screen.findByText('Halo, Indy Agustin');
+  await screen.findByText('Halo, Daffa Aditya');
   await act(async () => api.emitAuth(null));
   await waitFor(() => expect(screen.getByRole('button', { name: 'Masuk' })).toBeTruthy());
 });

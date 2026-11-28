@@ -42,7 +42,7 @@ begin
 end;
 $$;
 
-select pg_temp.demo_user('ac000000-0000-4000-8000-000000000001', 'customer@lokta.test', 'Indy Agustin', '08878876554', 'customer');
+select pg_temp.demo_user('ac000000-0000-4000-8000-000000000001', 'customer@lokta.test', 'Daffa Aditya', '08878876554', 'customer');
 select pg_temp.demo_user('ac000000-0000-4000-8000-000000000002', 'courier@lokta.test', 'Budi Kurir', '081200000002', 'courier');
 select pg_temp.demo_user('ac000000-0000-4000-8000-000000000003', 'admin@lokta.test', 'Admin LOKTA', '081200000003', 'admin');
 

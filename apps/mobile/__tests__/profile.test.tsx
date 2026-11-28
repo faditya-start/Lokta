@@ -17,7 +17,7 @@ it('switches the app to English and saves it to the profile', async () => {
   await fireEvent.press(await screen.findByRole('button', { name: 'English' }));
   await waitFor(() => expect(api.profile.language).toBe('en'));
   await testRouter.push('/');
-  expect(await screen.findByText('Hi, Indy Agustin')).toBeTruthy();
+  expect(await screen.findByText('Hi, Daffa Aditya')).toBeTruthy();
 });
 
 it('edits the profile', async () => {
@@ -74,6 +74,6 @@ it('a different user signing in never inherits the previous user’s saved QRs',
   await qrCache.clearAll();
   await qrCache.save('o-old', savedEntry('previous-user'));
   await renderRouter('./src/app', { initialUrl: '/' });
-  await screen.findByText('Halo, Indy Agustin');
+  await screen.findByText('Halo, Daffa Aditya');
   await waitFor(async () => expect(await qrCache.list()).toEqual([]));
 });

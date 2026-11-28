@@ -21,14 +21,14 @@ it('a courier lands on the courier tasks, not the customer home', async () => {
 it('a customer never sees the courier tabs', async () => {
   withRole('customer');
   await renderRouter('./src/app', { initialUrl: '/' });
-  expect(await screen.findByText('Halo, Indy Agustin')).toBeTruthy();
+  expect(await screen.findByText('Halo, Daffa Aditya')).toBeTruthy();
   expect(screen.queryByLabelText('Tugas')).toBeNull();
 });
 
 it('a customer opening a courier route is sent home', async () => {
   withRole('customer');
   await renderRouter('./src/app', { initialUrl: '/tasks' });
-  expect(await screen.findByText('Halo, Indy Agustin')).toBeTruthy();
+  expect(await screen.findByText('Halo, Daffa Aditya')).toBeTruthy();
 });
 
 it('device accounts are refused in the app', async () => {

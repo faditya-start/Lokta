@@ -27,7 +27,7 @@ const live = (name: string, fn: () => Promise<void>) =>
 live('customer reads profile, balance and stations', async () => {
   const api = newApi();
   await api.signIn('customer@lokta.test', PASSWORD);
-  expect((await api.getProfile()).full_name).toBe('Indy Agustin');
+  expect((await api.getProfile()).full_name).toBe('Daffa Aditya');
   expect(await api.getBalance()).toBe(150000);
   const stations = await api.stationOptions('S');
   expect(stations).toHaveLength(8);

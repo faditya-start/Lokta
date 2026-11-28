@@ -59,7 +59,7 @@ it('Riwayat is empty before any delivery', async () => {
 it('the courier profile shows name and phone with language and logout', async () => {
   courier();
   await renderRouter('./src/app', { initialUrl: '/courier-profile' });
-  expect(await screen.findByText('Indy Agustin')).toBeTruthy();
+  expect(await screen.findByText('Daffa Aditya')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'English' })).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Keluar' })).toBeTruthy();
 });

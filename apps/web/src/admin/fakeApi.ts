@@ -36,7 +36,7 @@ export class FakeAdminApi implements AdminApi {
   ];
   compartments: CompartmentState[] = [
     comp('st-a', 1, 28, { status: 'occupied', has_parcel: true, order_id: 'o-103', order_code: 'LKT000103',
-                          order_status: 'ready_for_pickup', ready_at: ago(145), customer_name: 'Indy Agustin' }),
+                          order_status: 'ready_for_pickup', ready_at: ago(145), customer_name: 'Daffa Aditya' }),
     comp('st-a', 2, 29, { status: 'occupied', has_parcel: true, order_id: 'o-107', order_code: 'LKT000107',
                           order_status: 'overdue', ready_at: ago(30 * 60), customer_name: 'Raya' }),
     comp('st-a', 3, 29, { status: 'occupied', door_state: 'open', has_parcel: true, order_id: 'o-108', order_code: 'LKT000108',

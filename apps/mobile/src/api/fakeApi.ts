@@ -40,7 +40,7 @@ export class FakeLoktaApi implements LoktaApi {
   userId: string | null = 'ac000000-0000-4000-8000-000000000001';
   profile: Profile = {
     id: 'ac000000-0000-4000-8000-000000000001',
-    full_name: 'Indy Agustin',
+    full_name: 'Daffa Aditya',
     phone: '08878876554',
     address: 'Jalan Gang Haji Ipin No. 11, Cinere, Depok',
     avatar_url: null,

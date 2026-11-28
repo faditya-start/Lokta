@@ -12,7 +12,7 @@ it('formats rupiah the Indonesian way', () => {
 it('shows greeting, balance, active parcels and the recommended station', async () => {
   setApi(new FakeLoktaApi());
   await renderRouter('./src/app', { initialUrl: '/' });
-  expect(await screen.findByText('Halo, Indy Agustin')).toBeTruthy();
+  expect(await screen.findByText('Halo, Daffa Aditya')).toBeTruthy();
   expect(await screen.findByText('Rp150.000')).toBeTruthy();
   // two ready orders in the fake seed, both offer their QR
   expect((await screen.findAllByRole('button', { name: 'Tampilkan QR' })).length).toBe(2);
@@ -24,7 +24,7 @@ it('shows greeting, balance, active parcels and the recommended station', async 
 it('has the five tabs from the mockup', async () => {
   setApi(new FakeLoktaApi());
   await renderRouter('./src/app', { initialUrl: '/' });
-  await screen.findByText('Halo, Indy Agustin');
+  await screen.findByText('Halo, Daffa Aditya');
   for (const name of ['Beranda', 'Peta', 'Pindai', 'Pesanan', 'Profil']) {
     expect(screen.getByLabelText(name)).toBeTruthy();
   }
@@ -35,7 +35,7 @@ it('applies the language saved in the profile on startup', async () => {
   api.profile.language = 'en';
   setApi(api);
   await renderRouter('./src/app', { initialUrl: '/' });
-  expect(await screen.findByText('Hi, Indy Agustin')).toBeTruthy();
+  expect(await screen.findByText('Hi, Daffa Aditya')).toBeTruthy();
   const { setLanguage } = jest.requireActual('../src/i18n');
   setLanguage('id');
 });

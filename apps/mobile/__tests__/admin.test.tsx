@@ -91,7 +91,7 @@ it('other roles never reach the admin screens, and an admin never loops on their
   const customer = new FakeLoktaApi();
   setApi(customer);
   await renderRouter('./src/app', { initialUrl: '/overview' });
-  expect(await screen.findByText('Halo, Indy Agustin')).toBeTruthy();
+  expect(await screen.findByText('Halo, Daffa Aditya')).toBeTruthy();
   screen.unmount();
 
   admin();
